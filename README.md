@@ -5,8 +5,12 @@
 Entorno de escritorio para Linux. Consume la API pública de
 [LaneTK](https://github.com/Ansmoun/LaneTK) (el toolkit gráfico en
 LuaJIT + FFI) y provee lo que hace que un escritorio sea un
-escritorio: barra, wallpaper, launcher, panel de sistema, menú de
-logout, cliente de screenshot.
+escritorio: wallpaper, panel de sistema, menú de logout, cliente de
+screenshot, dispatcher de eventos, wrapper de sesión y autostart de
+daemons.
+
+La barra superior y el launcher de aplicaciones viven en el proyecto
+satélite [lane-bar](https://github.com/Ansmoun/lane-bar).
 
 LANE no tiene dependencias de GTK, Qt, WebKit ni Electron. Corre
 sobre X11 vía los bindings XCB de LaneTK.
@@ -31,13 +35,27 @@ sobre X11 vía los bindings XCB de LaneTK.
 LANE se apoya en LaneTK para todo lo que es infraestructura (XCB,
 Cairo, Pango, event loop, widgets base, animaciones) y aporta:
 
-- El motor de la barra superior y sus estilos intercambiables.
+- El dispatcher de eventos (`apps/events.lua`): singleton con socket
+  UNIX que spawnea on-demand a screenshot y logout, y les manda
+  `SIGUSR2` para toggle si ya están vivos.
 - La gestión de wallpaper (multi-monitor, formatos arbitrarios).
-- El launcher de aplicaciones.
 - El menú de logout.
 - El cliente de screenshot y grabación.
-- El panel de sistema (tabs de inicio, recursos, red).
+- El panel de inicio y la app de configuración.
 - El wrapper de sesión y el autostart de daemons.
+
+La barra y el launcher son satélites:
+
+- [lane-bar](https://github.com/Ansmoun/lane-bar) — barra superior con
+  estilos intercambiables y launcher embebido.
+- [lane-files](https://github.com/Ansmoun/lane-files),
+  [lane-sysmon](https://github.com/Ansmoun/lane-sysmon),
+  [lane-network](https://github.com/Ansmoun/lane-network),
+  [lane-disks](https://github.com/Ansmoun/lane-disks),
+  [lane-procs](https://github.com/Ansmoun/lane-procs),
+  [lane-search](https://github.com/Ansmoun/lane-search),
+  [lane-battery](https://github.com/Ansmoun/lane-battery) —
+  aplicaciones del panel.
 
 LANE no conoce ni depende del gestor de ventanas. Arranca idéntico
 con bspwm, i3, openbox, fluxbox o dwm.
@@ -50,31 +68,32 @@ con bspwm, i3, openbox, fluxbox o dwm.
     |-- README.md              -- este archivo
     |-- LICENSE                -- GPL-3.0
     |-- run                    -- entry point. Resuelve LUA_PATH.
-    |-- autostart.lua          -- daemons que arrancan con la sesión
-    |-- layout.lua             -- spec de la barra superior
-    |-- apps/                  -- entry points de los daemons
+    |-- autostart.lua          -- daemons que arrancan con la sesion
+    |-- apps/                  -- entry points de los daemons y apps
+    |   |-- autostart.lua      -- lanza los daemons (lo invoca lane-session)
+    |   |-- config.lua         -- app de configuracion
+    |   |-- events.lua         -- dispatcher central (daemon)
+    |   |-- inicio.lua         -- panel de inicio
+    |   |-- logout.lua         -- menu de logout (daemon)
+    |   |-- screenshot.lua     -- screenshot + grabacion (daemon)
+    |   +-- wallpaper.lua      -- wallpaper (one-shot)
     |-- bin/
-    |   +-- lane-session       -- wrapper de sesión (lo llama startx)
+    |   +-- lane-session       -- wrapper de sesion (lo llama startx)
     |-- src/
-    |   |-- app.lua            -- esqueleto común de apps one-shot
-    |   |-- autostart.lua      -- lógica de spawn
-    |   |-- panel.lua          -- panel de sistema
-    |   |-- panelapp.lua       -- app del panel
+    |   |-- autostart.lua      -- logica de spawn con espera de X
+    |   |-- panel.lua          -- ventana con TabbedPanel
+    |   |-- panelapp.lua       -- proceso con paneles on-demand
     |   |-- password_prompt.lua
     |   |-- timer.lua
-    |   |-- wallpaper.lua      -- lógica del wallpaper
-    |   |-- bar/               -- motor de la barra
-    |   |   |-- engine.lua
-    |   |   |-- geometry.lua
-    |   |   |-- separators.lua
-    |   |   |-- widgets.lua
-    |   |   +-- styles/        -- estilos intercambiables
-    |   +-- tabs/              -- tabs del panel de sistema
-    |       |-- inicio.lua, config.lua, cpu.lua, ram.lua, ...
-    |       |-- net/
-    |       +-- resources/
+    |   |-- wallpaper.lua      -- logica del wallpaper
+    |   +-- tabs/              -- tabs del panel
+    |       |-- inicio.lua, config.lua, notes.lua, screenshot.lua
+    |-- tools/
+    |   |-- install.sh         -- instalador
+    |   |-- lane-events        -- cliente CLI del dispatcher
+    |   +-- LANE.desktop       -- entrada para login managers
     |-- palettes/              -- paletas de colores
-    |-- icons-png/             -- iconos en PNG (por tamaño)
+    |-- icons-png/             -- iconos en PNG (por tamano)
     +-- icons-src/             -- iconos fuente en SVG
 
 `run` resuelve LUA_PATH con dos raíces: `LANE/src` y `LaneTK`. Busca
@@ -91,7 +110,10 @@ LaneTK en este orden: `$LANETK_DIR`, `~/proyectos/lanetk`, o
 - **ffmpeg** para el wallpaper y la grabación de video.
 - **scrot** para las capturas de pantalla.
 - **pactl** o **wpctl** para el sampler de volumen.
-- **xrandr**.
+- **xrandr** y **xdpyinfo** (espera de display en el autostart).
+- **socat** o **nc** para `tools/lane-events`.
+- **lane-bar** instalado en `/opt/lane-bar` (o clonado en
+  `~/proyectos/lane-bar`) para tener barra y launcher.
 - **bspwm** o cualquier otro WM (no obligatorio).
 
 ---
@@ -101,10 +123,13 @@ LaneTK en este orden: `$LANETK_DIR`, `~/proyectos/lanetk`, o
 LANE es un repositorio de desarrollo. En producción se instala junto
 con LaneTK en `/opt/`:
 
-    sudo tools/install.sh
+    cd ~/proyectos/lanetk && sudo tools/install.sh
+    cd ~/proyectos/lane    && sudo tools/install.sh
 
-(Script en desarrollo. Instala LaneTK en `/opt/lanetk/` — clonando el
-repo si no existe — y LANE en `/opt/lane/`.)
+El instalador de LANE copia el repo a `/opt/lane/`, instala el
+`.desktop` en `/usr/share/xsessions/` y, salvo que se pase
+`--no-satellites`, instala los proyectos satélite clonados en
+`~/proyectos/`.
 
 ---
 
@@ -112,36 +137,49 @@ repo si no existe — y LANE en `/opt/lane/`.)
 
 Desde la raíz del repositorio:
 
-    ./run apps/bar.lua           -- barra superior
-    ./run apps/wallpaper.lua     -- wallpaper
-    ./run apps/launcher.lua      -- daemon del launcher
-    ./run apps/screenshot.lua    -- daemon del screenshot
-    ./run apps/logout.lua        -- daemon del menú de logout
-    ./run apps/sysmon.lua        -- panel de sistema (one-shot)
+    ./run apps/wallpaper.lua    -- wallpaper (one-shot)
+    ./run apps/events.lua       -- dispatcher central (daemon)
+    ./run apps/screenshot.lua   -- panel de captura y grabacion
+    ./run apps/logout.lua       -- menu de logout
+    ./run apps/inicio.lua       -- panel de inicio (one-shot)
+    ./run apps/config.lua       -- app de configuracion (one-shot)
+    ./run apps/autostart.lua    -- lanza los daemons de autostart.lua
 
-En una sesión completa, todos los daemons los lanza `bin/lane-session`
-al arrancar la sesión, según lo declarado en `autostart.lua`.
+En una sesión completa, `bin/lane-session` aplica `xrandr`, ejecuta el
+autostart (wallpaper, lane-bar, events) y hace `exec` al WM.
+
+El dispatcher se controla con `tools/lane-events`:
+
+    lane-events toggle screenshot   -- panel de captura
+    lane-events toggle logout       -- menu de logout
+    lane-events wallpaper           -- re-aplicar wallpaper
+    lane-events status              -- estado de los daemons
+    lane-events ping | quit
+
+La barra y el launcher se controlan con el CLI de lane-bar:
+
+    /opt/lane-bar/bin/lane-bar toggle-launcher
+    /opt/lane-bar/bin/lane-bar reload
 
 Atajos típicos (declarados en `sxhkdrc`):
 
-    super + d           → echo toggle > /tmp/lane-launcher.cmd
-    super + Print       → echo toggle > /tmp/lane-screenshot.cmd
-    super + shift + e   → echo toggle > /tmp/lane-logout.cmd
-    super + b           → echo reload > /tmp/lane-bar.cmd
-
-Los daemons se controlan por trigger file (`echo <cmd> > /tmp/lane-<name>.cmd`).
+    super + d           → /opt/lane-bar/bin/lane-bar toggle-launcher
+    super + Print       → lane-events toggle screenshot
+    super + shift + e   → lane-events toggle logout
+    super + b           → /opt/lane-bar/bin/lane-bar reload
 
 ---
 
 ## 6. Configuración
 
-- **`layout.lua`** (raíz): spec de la barra superior. Define el
-  estilo, qué widgets van en cada zona (`left`, `center`, `right`),
-  gaps y padding.
 - **`autostart.lua`** (raíz): daemons a lanzar con la sesión.
 - **`~/.config/lane/wm`**: WM a usar (`bspwm`, `i3`, ...). Lo lee
-  `bin/lane-session`.
+  `bin/lane-session`. El greeter lo persiste acá vía
+  `/tmp/lane-wm-choice`.
 - **`~/.config/lane/palette`**: paleta activa. Lo lee LaneTK.
+- **`~/.config/lane/layout.lua`**: override del layout de la barra
+  que edita la app de configuración. Sin él, manda el `layout.lua`
+  de lane-bar.
 - **`~/.config/lane/screenshot.conf`**: preferencias de grabación
   (calidad, preset de ffmpeg, CRF).
 
@@ -149,16 +187,11 @@ Los daemons se controlan por trigger file (`echo <cmd> > /tmp/lane-<name>.cmd`).
 
 ## 7. Componentes
 
-**Barra** (`src/bar/`):
-- `engine.lua`: monta el árbol a partir de `layout.lua` y un
-  registry de constructores.
-- `geometry.lua`: traduce la spec a coordenadas absolutas sobre un
-  monitor.
-- `separators.lua`: primitivas de separadores (flechas, glyphs, gaps).
-- `widgets.lua`: constructores reales (iconos + texto) con samplers
-  del sistema.
-- `styles/`: estilos intercambiables (`arrow`, `dock`, `island`,
-  `minimal`, etc.). Cada uno es un módulo independiente.
+**Dispatcher de eventos** (`apps/events.lua`):
+Singleton con socket UNIX (`$XDG_RUNTIME_DIR/lane-events.sock`).
+Si el proceso de una app está vivo le manda `SIGUSR2`; si no, lo
+spawnea con `--toggle-on-start`. El launcher ya no vive acá: es parte
+del daemon de lane-bar.
 
 **Wallpaper** (`src/wallpaper.lua`):
 Decodifica cualquier formato a BGRA del tamaño exacto de cada
@@ -166,12 +199,17 @@ monitor con `ffmpeg + lanczos`, y lo sube a un pixmap server-side.
 Cero CPU por frame, cero Cairo en el camino de dibujo.
 
 **Autostart** (`src/autostart.lua`):
-Spawnea los daemons declarados en `autostart.lua`. Log por daemon a
-`/tmp/lane-<name>.log`.
+Espera a que X responda (vía `xdpyinfo`) y spawnea los daemons
+declarados en `autostart.lua`. Log por daemon a `/tmp/lane-<name>.log`.
 
 **Wrapper de sesión** (`bin/lane-session`):
 Aplica `xrandr`, ejecuta el autostart, lee `~/.config/lane/wm` (o
 `/tmp/lane-wm-choice` si viene de un greeter) y hace `exec` al WM.
+
+**Panel** (`src/panel.lua`, `src/panelapp.lua`):
+Ventana con un `TabbedPanel` dentro, con lazy loading de tabs y
+crossfade animado. `panelapp.lua` es el esqueleto de procesos que
+mantienen paneles on-demand (lo usan screenshot y logout).
 
 ---
 
@@ -183,3 +221,5 @@ Aplica `xrandr`, ejecuta el autostart, lee `~/.config/lane/wm` (o
 - **Lefty**: <https://github.com/Ansmoun/Lefty>
   El greeter (pantalla de login). Es el punto de entrada típico a
   LANE en una sesión completa.
+- **lane-bar**: <https://github.com/Ansmoun/lane-bar>
+  Barra superior y launcher.
