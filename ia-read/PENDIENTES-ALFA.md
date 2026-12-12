@@ -8,6 +8,12 @@ la fija el COORD en cada `ORDEN-ALFA-<fecha>.md`. Si algo ya está hecho y
 verificado, PROHIBIDO re-implementarlo. Antes de empezar:
 1. Órdenes universales: https://github.com/Ansmoun/Central-/blob/main/ordenes/universales/ORDEN-UNIVERSAL.md
 2. Normas de este repo: https://github.com/Ansmoun/Central-/blob/main/ordenes/lane-files/NORMAS.md
+3. Comunicación ALFA↔BRAVO: `Central-/PROTOCOLO.md` §9 (issues `para-ALFA:` / `para-BRAVO:`)
+
+### Restaurar características perdidas (orden del admin, 2026-12-12)
+
+- [ ] **Selección múltiple** (perdida en versiones anteriores): restaurar y
+      dejar test de regresión
 
 ### Fase 1 — Config compartida (derivado del ROADMAP de LaneTK)
 
