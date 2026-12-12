@@ -8,6 +8,14 @@ la fija el COORD en cada `ORDEN-ALFA-<fecha>.md`. Si algo ya está hecho y
 verificado, PROHIBIDO re-implementarlo. Antes de empezar:
 1. Órdenes universales: https://github.com/Ansmoun/Central-/blob/main/ordenes/universales/ORDEN-UNIVERSAL.md
 2. Normas de este repo: https://github.com/Ansmoun/Central-/blob/main/ordenes/Lane/NORMAS.md
+3. Comunicación ALFA↔BRAVO: `Central-/PROTOCOLO.md` §9 (issues `para-ALFA:` / `para-BRAVO:`)
+
+### Objetivo del admin (2026-12-12): evolucionar Lane de front-end a DE agnóstico REAL
+
+- [ ] Que Lane funcione igual con cualquier WM (no solo el propio): la sesión,
+      la barra y las apps no deben asumir NADA del WM (solo EWMH)
+- [ ] Cambio de gestor de ventanas soportado y documentado (i3, openbox,
+      labwc, el propio) vía lane-session
 
 ### Sesión y entorno (derivado del ROADMAP de LaneTK, Fase 4)
 
