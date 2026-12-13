@@ -42,10 +42,16 @@ function Canvas:load_current()
     local w = math.max(1, self:getWidth())
     local h = math.max(1, self:getHeight())
     local key = path .. "@" .. w .. "x" .. h
-    if key == self._surf_key then return end
+    -- Se pide SIEMPRE a images.surface: con hit es un touch del LRU
+    -- (barato) y evita mostrar una surface ya destruida por una
+    -- evicción; con miss decodifica. El LRU limita la memoria total.
+    if key == self._surf_key and self._surf then
+        local cached = images.surface(path, w * 2, h * 2)
+        if cached == self._surf then return end
+    end
 
     -- El decode va a display size x2 (margen para zoom moderado sin
-    -- recargar; el LRU limita la memoria total).
+    -- recargar).
     local surf, err = images.surface(path, w * 2, h * 2)
     if not surf then
         log.warn("imageview", "no carga %s: %s", path, tostring(err))
