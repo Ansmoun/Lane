@@ -13,6 +13,7 @@ local pango  = require("lib.pango")
 local config = require("lib.config")
 local theme  = require("lib.theme")
 local model  = require("src.control.model")
+local G      = require("lib.helpers.graphics")
 local log    = require("lib.log")
 
 local Canvas = setmetatable({}, { __index = Area })
@@ -30,6 +31,7 @@ function Canvas.new(opts)
     self.sec_idx = 1
     self.key_idx = 1
     self.flash = nil       -- texto de feedback temporal
+    self._pal_cache = {}   -- nombre -> colores (swatches de theme.palette)
     self.min_w, self.max_w = 480, 10000
     self.min_h, self.max_h = 320, 10000
     return self
@@ -69,6 +71,7 @@ function Canvas:apply(path, value)
         return "ERROR al escribir"
     end
     config.reload()
+    if path == "theme.palette" then self._pal_cache = {} end
     return "escrito: " .. path .. " = " .. model.fmt(value)
 end
 
@@ -140,6 +143,42 @@ function Canvas:backspace()
     self:damage()
 end
 
+-- Clic: selecciona la fila bajo el cursor y aplica su acción
+-- (toggle/ciclar). Igual que Enter sobre esa fila.
+function Canvas:on_mouse_press(mx, my, button)
+    if button ~= 1 then return end
+    local ks = self:keys()
+    if #ks == 0 then return end
+    local i = math.floor((my - 12) / ROW_H) + 1
+    if i < 1 or i > #ks then return end
+    self.key_idx = i
+    self:act(nil)
+end
+
+-- Colores de una paleta por nombre (cache por canvas).
+function Canvas:palette_colors(name)
+    if name == nil then return nil end
+    if self._pal_cache[name] ~= nil then
+        return self._pal_cache[name] or nil
+    end
+    local ok_t, th = pcall(require, "lib.theme")
+    if not ok_t or not th.PALETTE_DIR then
+        self._pal_cache[name] = false
+        return nil
+    end
+    local chunk = loadfile(th.PALETTE_DIR .. "/" .. name .. ".lua")
+    if not chunk then self._pal_cache[name] = false; return nil end
+    local ok_p, p = pcall(chunk)
+    if not ok_p or not p or not p.colors then
+        self._pal_cache[name] = false
+        return nil
+    end
+    self._pal_cache[name] = p.colors
+    return p.colors
+end
+
+local SWATCH_KEYS = { "bg", "bg_card", "accent", "fg", "urgent" }
+
 function Canvas:draw(cr)
     local T = self.theme
     local bg = T.bg_rgb or { 0.08, 0.08, 0.08 }
@@ -195,6 +234,22 @@ function Canvas:draw(cr)
             k.read_only and muted[3] or accent[3])
         pango.draw_text(cr, x + 300, y,
             model.fmt(value) .. (k.read_only and "  (solo lectura)" or ""))
+        if k.path == "theme.palette" then
+            local cols = self:palette_colors(value)
+            if cols then
+                local sx = x + 420
+                for _, key in ipairs(SWATCH_KEYS) do
+                    local hex = cols[key]
+                    if hex then
+                        local r, g, b = G.hex_to_rgba(hex)
+                        cairo.set_rgb(cr, r, g, b)
+                        cairo.rectangle(cr, sx, y + 2, 18, ROW_H - 10)
+                        cairo.fill(cr)
+                    end
+                    sx = sx + 20
+                end
+            end
+        end
     end
 
     -- Pie: feedback y ayuda.
@@ -209,6 +264,7 @@ function Canvas:draw(cr)
 end
 
 local M = {}
+M.Canvas = Canvas
 
 function M.new(srv, T, opts)
     opts = opts or {}
@@ -241,6 +297,7 @@ function M.new(srv, T, opts)
         widget = root,
         stop = function() end,
         canvas = canvas,
+        Canvas = Canvas,
     }
 end
 
