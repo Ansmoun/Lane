@@ -9,8 +9,8 @@ escritorio: wallpaper, panel de sistema, menú de logout, cliente de
 screenshot, dispatcher de eventos, wrapper de sesión y autostart de
 daemons.
 
-La barra superior y el launcher de aplicaciones viven en el proyecto
-satélite [lane-bar](https://github.com/Ansmoun/lane-bar).
+La barra superior y el launcher de aplicaciones viven en
+`modules/lane-bar` (monorepo desde 2026-12-13).
 
 LANE no tiene dependencias de GTK, Qt, WebKit ni Electron. Corre
 sobre X11 vía los bindings XCB de LaneTK.
@@ -44,18 +44,16 @@ Cairo, Pango, event loop, widgets base, animaciones) y aporta:
 - El panel de inicio y la app de configuración.
 - El wrapper de sesión y el autostart de daemons.
 
-La barra y el launcher son satélites:
+La barra y las apps del panel son módulos del monorepo (`modules/`):
 
-- [lane-bar](https://github.com/Ansmoun/lane-bar) — barra superior con
-  estilos intercambiables y launcher embebido.
-- [lane-files](https://github.com/Ansmoun/lane-files),
-  [lane-sysmon](https://github.com/Ansmoun/lane-sysmon),
-  [lane-network](https://github.com/Ansmoun/lane-network),
-  [lane-disks](https://github.com/Ansmoun/lane-disks),
-  [lane-procs](https://github.com/Ansmoun/lane-procs),
-  [lane-search](https://github.com/Ansmoun/lane-search),
-  [lane-battery](https://github.com/Ansmoun/lane-battery) —
-  aplicaciones del panel.
+- `lane-bar` — barra superior con estilos intercambiables y launcher
+  embebido.
+- `lane-files`, `lane-sysmon`, `lane-network`, `lane-disks`,
+  `lane-procs`, `lane-search`, `lane-battery` — aplicaciones del panel.
+- `lane-launcher`, `lane-search`, `laneter` — launcher, búsqueda y
+  terminal.
+
+(LaneTK sigue siendo un repo aparte: es el toolkit compartido.)
 
 LANE no conoce ni depende del gestor de ventanas. Arranca idéntico
 con bspwm, i3, openbox, fluxbox o dwm.
