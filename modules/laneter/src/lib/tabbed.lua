@@ -104,6 +104,22 @@ function M.new(srv, theme, opts)
     end
 
     self:_sync_tabs_bar()
+
+    -- Hot-reload de paleta: cuando cambia el config (theme.palette),
+    -- recargar los tokens en la tabla compartida y recolorear cada
+    -- terminal sin recrear tabs. El resto del arbol (menubar,
+    -- tabs_bar) dibuja desde la misma tabla: el damage del terminal
+    -- refresca la ventana.
+    local theme_mod = require("lib.theme")
+    config.watch(srv, function()
+        local ok = pcall(theme_mod.reload_in_place, self.theme)
+        if not ok then return end
+        for _, t in ipairs(self.tabs) do
+            pcall(function() t.term:apply_theme() end)
+        end
+        if self.window then self.window:damage_all() end
+    end)
+
     return self
 end
 

@@ -989,6 +989,27 @@ function Terminal:on_key(key)
     return true
 end
 
+-- Recolorea el terminal tras un reload de paleta en caliente
+-- (theme.reload_in_place muta la tabla compartida que guardamos en
+-- self._theme). Solo aplica en color_mode "theme": en "custom" el
+-- usuario manda. Devuelve true si recoloreó.
+function Terminal:apply_theme()
+    if (config.get("color_mode") or "theme") ~= "theme" then
+        return false
+    end
+    local T = self._theme or {}
+    self.default_fg = (T.fg_rgb
+        and { T.fg_rgb[1] * 255, T.fg_rgb[2] * 255, T.fg_rgb[3] * 255 })
+        or DEFAULT_FG
+    self.default_bg = (T.bg_rgb
+        and { T.bg_rgb[1] * 255, T.bg_rgb[2] * 255, T.bg_rgb[3] * 255 })
+        or DEFAULT_BG
+    self.renderer:invalidate_snapshot()
+    self:damage()
+    if self.window then self.window:damage_all() end
+    return true
+end
+
 -- Aplica preferencias nuevas sin recrear el objeto. Actualiza
 -- fuente (rebuild del renderer + refit), blink, scrollback maximo.
 -- El shell NO se puede cambiar en vivo (el PTY ya esta corriendo).
