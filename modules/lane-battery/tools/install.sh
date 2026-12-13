@@ -19,9 +19,9 @@ else
 fi
 
 SRC="${LANE_MODULE_DIR:-${REAL_HOME}/proyectos/lane-battery}"
-DST="/opt/lane-battery"
+DST="${LANE_MODULE_DST:-/opt/lane-battery}"
 
-if [ "$(id -u)" -ne 0 ]; then
+if [ -z "${LANE_MODULE_DST:-}" ] && [ "$(id -u)" -ne 0 ]; then
     echo "install.sh: necesita root." >&2
     exit 1
 fi
@@ -29,7 +29,7 @@ if [ ! -f "$SRC/app.lua" ]; then
     echo "install.sh: no existe $SRC/app.lua" >&2
     exit 1
 fi
-if [ ! -d "/opt/lanetk/src/lib" ]; then
+if [ -z "${LANE_MODULE_DST:-}" ] && [ ! -d "/opt/lanetk/src/lib" ]; then
     echo "install.sh: falta LaneTK en /opt/lanetk" >&2
     exit 1
 fi

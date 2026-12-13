@@ -21,10 +21,10 @@ echo "      super + d"
 echo "          /opt/lane-bar/bin/lane-bar toggle-launcher"
 exit 1
 SRC="${LANE_MODULE_DIR:-${REAL_HOME}/proyectos/lane-launcher}"
-DST="/opt/lane-launcher"
-if [ "$(id -u)" -ne 0 ]; then echo "necesita root"; exit 1; fi
+DST="${LANE_MODULE_DST:-/opt/lane-launcher}"
+if [ -z "${LANE_MODULE_DST:-}" ] && [ "$(id -u)" -ne 0 ]; then echo "necesita root"; exit 1; fi
 if [ ! -f "$SRC/lane-launcher.lua" ]; then echo "falta $SRC/lane-launcher.lua"; exit 1; fi
-if [ ! -d "/opt/lanetk/src/lib" ]; then echo "falta LaneTK"; exit 1; fi
+if [ -z "${LANE_MODULE_DST:-}" ] && [ ! -d "/opt/lanetk/src/lib" ]; then echo "falta LaneTK"; exit 1; fi
 if [ -d "$DST" ] && [ "$AUTO_YES" -eq 0 ]; then
     printf "==> Reemplazar $DST? [y/N] "
     read -r ans

@@ -15,14 +15,14 @@ else
     REAL_HOME="$HOME"
 fi
 SRC="${LANE_MODULE_DIR:-${REAL_HOME}/proyectos/lane-procs}"
-DST="/opt/lane-procs"
-if [ "$(id -u)" -ne 0 ]; then
+DST="${LANE_MODULE_DST:-/opt/lane-procs}"
+if [ -z "${LANE_MODULE_DST:-}" ] && [ "$(id -u)" -ne 0 ]; then
     echo "install.sh: necesita root." >&2; exit 1
 fi
 if [ ! -f "$SRC/app.lua" ]; then
     echo "install.sh: no existe $SRC/app.lua" >&2; exit 1
 fi
-if [ ! -d "/opt/lanetk/src/lib" ]; then
+if [ -z "${LANE_MODULE_DST:-}" ] && [ ! -d "/opt/lanetk/src/lib" ]; then
     echo "install.sh: falta LaneTK en /opt/lanetk" >&2; exit 1
 fi
 if [ -d "$DST" ] && [ "$AUTO_YES" -eq 0 ]; then

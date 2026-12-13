@@ -15,10 +15,10 @@ else
     REAL_HOME="$HOME"
 fi
 SRC="${LANE_MODULE_DIR:-${REAL_HOME}/proyectos/lane-bar}"
-DST="/opt/lane-bar"
-if [ "$(id -u)" -ne 0 ]; then echo "necesita root"; exit 1; fi
+DST="${LANE_MODULE_DST:-/opt/lane-bar}"
+if [ -z "${LANE_MODULE_DST:-}" ] && [ "$(id -u)" -ne 0 ]; then echo "necesita root"; exit 1; fi
 if [ ! -f "$SRC/lane-bar.lua" ]; then echo "falta $SRC/lane-bar.lua"; exit 1; fi
-if [ ! -d "/opt/lanetk/src/lib" ]; then echo "falta LaneTK"; exit 1; fi
+if [ -z "${LANE_MODULE_DST:-}" ] && [ ! -d "/opt/lanetk/src/lib" ]; then echo "falta LaneTK"; exit 1; fi
 if [ -d "$DST" ] && [ "$AUTO_YES" -eq 0 ]; then
     printf "==> Reemplazar $DST? [y/N] "
     read -r ans
