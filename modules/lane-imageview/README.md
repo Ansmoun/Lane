@@ -21,6 +21,8 @@ bytes, decode vía cairo nativo para PNG).
 
 - `Right` / `Left`: siguiente / anterior imagen (con wrap).
 - `+` / `-`: zoom (límites 0.1–8). `0`: fit. `r`: rotar 90°.
+- `f` / `F11` o `--fullscreen`: pantalla completa (mismo mecanismo que
+  lane-video).
 - Arrastrar con el ratón: pan. Rueda: zoom.
 - Tira inferior: miniaturas (cache en `$XDG_CACHE_HOME/lane-imageview/`,
   `<md5>.png`); clic para saltar a la imagen.
