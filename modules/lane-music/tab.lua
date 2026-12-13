@@ -65,7 +65,8 @@ function M.new(srv, T, opts)
         return table_w:get_selected()
     end
 
-    -- Teclado: Enter reproduce, Space toggle, n/p navegan.
+    -- Teclado: Enter reproduce, Space toggle, n/p navegan,
+    -- Left/Right buscan ±10 s.
     root.on_key = function(_, key)
         if not key.pressed then return false end
         local n = key.name
@@ -78,6 +79,10 @@ function M.new(srv, T, opts)
             player:next(); return true
         elseif n == "p" then
             player:prev(); return true
+        elseif n == "Left" then
+            player:seek(-10); return true
+        elseif n == "Right" then
+            player:seek(10); return true
         end
         return false
     end
