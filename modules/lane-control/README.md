@@ -40,7 +40,7 @@ temas) reaccionan al momento.
 - `src/control/model.lua` — modelo puro (sin X): `sections`,
   `keys_of_section`, `adjust`, `options_for`, `fmt`,
   `schema_from_config`. Testeable con luajit a secas
-  (`./run tests/spec_control.lua`, 9 specs).
+  (`./run tests/spec_control.lua`, 10 specs).
 - `tab.lua` — Canvas: panel lateral de secciones + filas de claves
   con edición por tipo.
 - `app.lua` — arranque, argumentos y demo E2E.

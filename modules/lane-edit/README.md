@@ -26,6 +26,6 @@ modificación. Sin un solo `os.execute`.
 ## Pruebas e instalación
 
 ```sh
-LANETK_DIR=<árbol lanetk> ./run tests/spec_edit.lua    # 3 specs
+LANETK_DIR=<árbol lanetk> ./run tests/spec_edit.lua    # 7 specs (apertura, guardado, atajos)
 LANE_MODULE_DIR=modules/lane-edit tools/install.sh -y
 ```

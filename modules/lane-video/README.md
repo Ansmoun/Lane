@@ -35,5 +35,5 @@ y `--no-modules` del instalador del monorepo.
 
 ## Pruebas
 
-    ./run tests/spec_video.lua      # 9 specs puros (frame, OSD, biblioteca, playlist)
+    ./run tests/spec_video.lua      # 10 specs puros (frame, OSD, biblioteca, playlist)
     ./run tests/spec_keys.lua       # 7 specs de teclado (Return/space/n/p/Left/Right/f-F11, stubs)
