@@ -11,6 +11,7 @@ local engine   = require("bar.engine")
 local widgets  = require("bar.widgets")
 local styles_mod = require("bar.styles")
 local bar_themes = require("themes")
+local WidgetsConfig = require("bar.widgets_config")
 local unix_socket = require("lib.unix_socket")
 local popups      = require("bar.popups")
 local Icons     = require("lib.icons")
@@ -350,23 +351,23 @@ local GEO_KEYS = {
 }
 
 -- Construye el spec efectivo del tema aplicando los overrides de
--- config.bar. Si el usuario no definió ninguno (position/height/
--- margin todos nil), devuelve el tema tal cual. Si definió alguno,
--- los mezcla sobre SPEC.geometry sin mutar el SPEC original.
+-- config.bar. Widgets: config.bar.widgets (B5) reemplaza por lado la
+-- lista del tema; si el usuario no definió ninguno (widgets/position/
+-- height/margin todos nil), devuelve el tema tal cual. Nunca muta SPEC.
 local function build_spec()
     local cfg = config.get()
-    local base = SPEC
+    local out = WidgetsConfig.apply(SPEC, cfg.bar.widgets)
     local over = {}
     if cfg.bar.position then over.position = cfg.bar.position end
     if cfg.bar.height   then over.height   = cfg.bar.height   end
     if cfg.bar.margin   then over.margin   = cfg.bar.margin   end
-    if next(over) == nil then return base end
-    local out = {}
-    for k, v in pairs(base) do out[k] = v end
-    out.geometry = {}
-    for k, v in pairs(base.geometry or {}) do out.geometry[k] = v end
-    for k, v in pairs(over) do out.geometry[k] = v end
-    return out
+    if next(over) == nil then return out end
+    local out2 = {}
+    for k, v in pairs(out) do out2[k] = v end
+    out2.geometry = {}
+    for k, v in pairs(out.geometry or {}) do out2.geometry[k] = v end
+    for k, v in pairs(over) do out2.geometry[k] = v end
+    return out2
 end
 
 local function effective_spec(spec, style_mod)

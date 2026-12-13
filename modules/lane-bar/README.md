@@ -56,6 +56,27 @@ Los estilos de separador disponibles son `arrow`, `dock`, `gap`,
 (`src/bar/styles/`). Además hay temas completos de barra en `themes/`
 (`dock`, `kde`, `win10`).
 
+### Widgets desde config (B5)
+
+Cualquier lado puede redefinirse desde `~/.config/lane/desktop.lua`
+(sin tocar temas ni código) con `bar.widgets`: cada lado definido
+REEMPLAZA la lista del tema; los lados no definidos la conservan:
+
+```lua
+return {
+    bar = {
+        widgets = {
+            -- left = {} vacío quita los widgets de la izquierda
+            right = { "clock", "vol" },
+        },
+    },
+}
+```
+
+Prioridad por lado: `config.bar.widgets` > tema. Entradas: strings
+(nombre registrado en `bar.widgets`) o tablas `toggle_group`, igual
+que en los temas.
+
 ## Uso
 
 Arrancar el daemon:
