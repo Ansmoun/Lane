@@ -124,7 +124,23 @@ function Manager:show(item)
 
     local body_lines = wrap(item.body, self.width - 2 * PADDING, body_font)
     local body_h = #body_lines * 16
-    local h = PADDING + 20 + (item.body ~= "" and (4 + body_h) or 0) + PADDING
+
+    -- acciones: pares [clave, etiqueta]; "default" se invoca al hacer
+    -- clic en el cuerpo (spec XDG), el resto son botones (máx. 3).
+    local buttons, default_key = {}, nil
+    for i = 1, #item.actions - 1, 2 do
+        local key, label = item.actions[i], item.actions[i + 1]
+        if key == "default" then
+            default_key = key
+        elseif #buttons < 3 then
+            buttons[#buttons + 1] = { key = key, label = label or key }
+        end
+    end
+
+    local BTN_H = 24
+    local buttons_h = #buttons * BTN_H
+    local h = PADDING + 20 + (item.body ~= "" and (4 + body_h) or 0)
+        + (buttons_h > 0 and (buttons_h + PADDING) or 0) + PADDING
 
     -- posición: apiladas hacia abajo desde arriba-derecha
     local y = self.margin
@@ -187,11 +203,41 @@ function Manager:show(item)
                     ty = ty + 16
                 end
             end
+            if #buttons > 0 then
+                local sy = ch - buttons_h - PADDING
+                cairo.set_rgb(cr, bord[1], bord[2], bord[3])
+                cairo.set_line_width(cr, 1)
+                cairo.move_to(cr, PADDING, sy + 0.5)
+                cairo.line_to(cr, cw - PADDING, sy + 0.5)
+                cairo.stroke(cr)
+                for i, b in ipairs(buttons) do
+                    pango.draw_text(cr, tx, sy + (i - 1) * BTN_H + 5,
+                        b.label, body_font,
+                        { acc[1], acc[2], acc[3] })
+                end
+            end
         end,
         on_mouse = function(mx, my, button)
-            if button == 1 then
-                this:hide(id)
-                if this.on_dismiss then pcall(this.on_dismiss, id) end
+            if button ~= 1 then return end
+            if #buttons > 0 then
+                local buttons_top = h - buttons_h - PADDING
+                if my >= buttons_top then
+                    local idx = math.floor((my - buttons_top) / BTN_H) + 1
+                    local b = buttons[idx]
+                    if b then
+                        this:hide(id)
+                        if this.on_action then
+                            pcall(this.on_action, id, b.key)
+                        end
+                        return
+                    end
+                end
+            end
+            this:hide(id)
+            if default_key and this.on_action then
+                pcall(this.on_action, id, default_key)
+            elseif this.on_dismiss then
+                pcall(this.on_dismiss, id)
             end
         end,
         on_key = function(key)

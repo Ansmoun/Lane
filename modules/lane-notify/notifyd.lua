@@ -41,7 +41,7 @@ log_event("READY " .. tostring(conn.unique_name))
 local events = { notify = 0, closed = 0, action = 0 }
 
 if headless then
-    local svc = service.new({
+    svc = service.new({
         on_show = function(item)
             events.notify = events.notify + 1
             log_event(("NOTIFY id=%d app=%s summary=%s body=%s actions=%d")
@@ -99,6 +99,7 @@ if ok_cfg then
     end
 end
 
+local svc  -- forward: on_action del manager lo cierra
 local manager = bubble.Manager.new(srv, {
     theme = T,
     width = ncfg.width,
@@ -106,6 +107,12 @@ local manager = bubble.Manager.new(srv, {
     gap = ncfg.gap,
     max_visible = ncfg.max_visible,
     on_dismiss = function(id) end,   -- service:close lo emite el daemon
+    on_action = function(id, key)
+        events.action = events.action + 1
+        log_event(("ACTION id=%d key=%s"):format(id, tostring(key)))
+        service.emit_action(conn, id, key)
+        if svc:get(id) then svc:close(id, service.REASON.DISMISSED) end
+    end,
 })
 
 local svc = service.new({

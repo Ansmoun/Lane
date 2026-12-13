@@ -84,5 +84,81 @@ spec("re-show de la misma id reemplaza (hide+show)", function()
     eq(m:count(), 1, "una sola burbuja")
 end)
 
+spec("acciones: la altura crece con la fila de botones", function()
+    local m = bubble.Manager.new({})
+    m:show(item(1))
+    local h_sin = wins[#wins].height
+    wins[#wins] = nil
+    m:show({ id = 2, app_name = "t", summary = "s", body = "",
+             actions = { "ok", "Aceptar", "cancel", "Cancelar" }, timeout = 0 })
+    local w = wins[#wins]
+    eq(w.height > h_sin, true, "mas alta con botones")
+end)
+
+spec("clic en un botón dispara on_action con su clave", function()
+    local fired = nil
+    local m = bubble.Manager.new({}, { on_action = function(id, key)
+        fired = { id, key }
+    end })
+    m:show({ id = 7, app_name = "t", summary = "s", body = "",
+             actions = { "ok", "Aceptar", "cancel", "Cancelar" }, timeout = 0 })
+    local w = wins[#wins]
+    local btn_y = w.height - 2 * 24 - 12 + 12  -- top de botones + primera fila
+    w.opts.on_mouse(20, btn_y, 1)
+    eq(fired[1], 7, "id")
+    eq(fired[2], "ok", "clave del botón")
+    eq(m.bubbles[7], nil, "burbuja cerrada")
+end)
+
+spec("clic en el segundo botón dispara su clave", function()
+    local fired = nil
+    local m = bubble.Manager.new({}, { on_action = function(id, key)
+        fired = key
+    end })
+    m:show({ id = 8, app_name = "t", summary = "s", body = "",
+             actions = { "ok", "Aceptar", "cancel", "Cancelar" }, timeout = 0 })
+    local w = wins[#wins]
+    local btn_y = w.height - 24 - 12 + 12  -- segunda fila
+    w.opts.on_mouse(20, btn_y, 1)
+    eq(fired, "cancel")
+end)
+
+spec("clic en el cuerpo con acción default invoca default", function()
+    local fired, dismissed = nil, false
+    local m = bubble.Manager.new({}, {
+        on_action = function(id, key) fired = key end,
+        on_dismiss = function() dismissed = true end,
+    })
+    m:show({ id = 9, app_name = "t", summary = "s", body = "",
+             actions = { "default", "Activar" }, timeout = 0 })
+    local w = wins[#wins]
+    w.opts.on_mouse(20, 20, 1)
+    eq(fired, "default", "default invocada")
+    eq(dismissed, false, "no fue dismiss")
+end)
+
+spec("clic en el cuerpo sin default es dismiss", function()
+    local fired, dismissed = nil, false
+    local m = bubble.Manager.new({}, {
+        on_action = function(id, key) fired = key end,
+        on_dismiss = function() dismissed = true end,
+    })
+    m:show({ id = 10, app_name = "t", summary = "s", body = "",
+             actions = { "ok", "Aceptar" }, timeout = 0 })
+    local w = wins[#wins]
+    w.opts.on_mouse(20, 20, 1)
+    eq(fired, nil, "sin acción")
+    eq(dismissed, true, "dismiss")
+end)
+
+spec("más de 3 acciones: solo 3 botones", function()
+    local m = bubble.Manager.new({})
+    m:show({ id = 11, app_name = "t", summary = "s", body = "",
+             actions = { "a", "A", "b", "B", "c", "C", "d", "D" }, timeout = 0 })
+    local w = wins[#wins]
+    -- altura: 3 botones (72) + padding extra, no 4 (96)
+    eq(w.height - (12 + 20 + 12 + 12), 72, "tres filas de 24")
+end)
+
 print(("spec_bubble: %d ok, %d fallan"):format(passed, failed))
 os.exit(failed == 0 and 0 or 1)
