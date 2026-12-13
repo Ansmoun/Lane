@@ -12,6 +12,32 @@
 -- Motivos de cierre: 1 expirada, 2 cerrada por el usuario, 3 llamada
 -- a CloseNotification, 4 indefinido.
 
+local ffi = require("ffi")
+-- struct timespec la define LaneTK en bindings/cdef/time.lua (sin guard:
+-- redefinirla aborta TODO el cdef merge). Si ese módulo está en el path
+-- lo cargamos nosotros primero; si no (headless), declaramos el nuestro.
+pcall(require, "bindings.cdef.time")
+if not pcall(ffi.typeof, "struct timespec") then
+    ffi.cdef[[
+        typedef long time_t;
+        struct timespec {
+            time_t tv_sec;
+            long   tv_nsec;
+        };
+        int clock_gettime(int clk_id, struct timespec *tp);
+    ]]
+end
+local ts = ffi.new("struct timespec")
+local CLOCK_MONOTONIC = 1
+
+-- Reloj monotónico de PARED en segundos. No usar os.clock(): es
+-- tiempo de CPU y en un server en reposo (poll) no avanza (bug
+-- vivido 2026-12-13: las notificaciones nunca expiraban).
+local function monotonic_now()
+    ffi.C.clock_gettime(CLOCK_MONOTONIC, ts)
+    return tonumber(ts.tv_sec) + tonumber(ts.tv_nsec) / 1e9
+end
+
 local M = {}
 
 local dbus_MSG_METHOD_CALL = 1
@@ -65,7 +91,7 @@ function M:notify(n)
         actions = n.actions or {},
         hints = n.hints or {},
         timeout = timeout,
-        added_at = os.clock(),
+        added_at = monotonic_now(),
     }
     self.items[id] = item
 
@@ -105,8 +131,10 @@ end
 
 -- Expiracion por reloj. now_s: os.clock() del llamador (mismo reloj
 -- que added_at). Cierra las vencidas y devuelve las cerradas.
+M.monotonic_now = monotonic_now
+
 function M:tick(now_s)
-    now_s = now_s or os.clock()
+    now_s = now_s or monotonic_now()
     local closed = {}
     for i = #self.order, 1, -1 do
         local id = self.order[i]
