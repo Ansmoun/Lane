@@ -54,6 +54,8 @@ La barra y las apps del panel son módulos del monorepo (`modules/`):
   terminal.
 - `lane-imageview`, `lane-video`, `lane-music`, `lane-edit` — visor de
   imágenes, reproductor de video y música, editor de texto.
+- `lane-media` — base compartida de multimedia (controles, playlist y
+  OSD comunes a los reproductores).
 - `lane-control` — configuración del entorno (renderiza el schema de
   `lib.config`; edición por tipo con hot-reload).
 - `lane-notify`, `lane-tray` — daemon de notificaciones XDG y bandeja

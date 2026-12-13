@@ -1,7 +1,7 @@
 -- app.lua: lane-control — configuración del entorno (schema de lib.config).
 --
 --   ./run app.lua [--duration-ms=N] [--demo-toggle] [--demo-cycle]
---                [--demo-step] [--demo-reset]
+--                [--demo-step] [--demo-reset] [--demo-string]
 
 local App = require("lib.app")
 
@@ -12,6 +12,7 @@ for _, a in ipairs(arg or {}) do
     if a == "--demo-cycle" then demo_cycle = true end
     if a == "--demo-step" then demo_step = true end
     if a == "--demo-reset" then demo_reset = true end
+    if a == "--demo-string" then demo_string = true end
 end
 
 local app = App.new {
@@ -50,6 +51,27 @@ local app = App.new {
                 end)
                 if not ok then
                     io.stderr:write("DEMO-STEP FALLO: " .. tostring(err) .. "\n")
+                end
+            end)
+        end
+        -- E2E sin XTEST: cicla un string con opciones conocidas
+        -- (screenshot.format png<->jpg) por el camino del modelo.
+        if demo_string then
+            srv:add_timeout(600, function()
+                local ok, err = pcall(function()
+                    local config = require("lib.config")
+                    local model = require("src.control.model")
+                    local cfg = config.get()
+                    local cur = (cfg.screenshot and cfg.screenshot.format) or "png"
+                    local opts = model.options_for("screenshot.format")
+                    local nxt = model.adjust(cur, "string", nil, opts)
+                    config.write("screenshot.format", nxt)
+                    config.reload()
+                    io.stderr:write(("DEMO-STRING OK %s -> %s\n")
+                        :format(tostring(cur), tostring(nxt)))
+                end)
+                if not ok then
+                    io.stderr:write("DEMO-STRING FALLO: " .. tostring(err) .. "\n")
                 end
             end)
         end
