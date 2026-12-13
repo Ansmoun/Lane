@@ -263,6 +263,12 @@ function Encoder:value(sig, v)
         for i = 0, 3 do
             self.buf[len_pos + i] = bit.band(bit.rshift(blen, 8 * i), 0xFF)
         end
+        -- Espejo del decoder: array vacío termina alineado a su elemento.
+        if #v == 0 then
+            local ea2 = elem_sig:sub(1, 1) == "{"
+                and 8 or type_align(elem_sig)
+            self:pad(ea2)
+        end
     elseif c == "v" then
         self:signature(v[1])
         self:value(v[1], v[2])
@@ -405,6 +411,16 @@ function Decoder:value(sig)
             end
         end
         self.pos = end_off + 1
+        -- libdbus alinea el final de un array vacío con la alineación
+        -- de su elemento (8 para dict entries): si no, el siguiente
+        -- valor se desalinea (timeout=0 en Notify con body, issue #12).
+        if len == 0 then
+            local ea2 = elem_sig:sub(1, 1) == "{"
+                and 8 or type_align(elem_sig)
+            local off = self.pos - 1
+            local target = off + ((ea2 - off % ea2) % ea2)
+            if target <= #self.b then self.pos = target + 1 end
+        end
         return out
     elseif c == "(" then
         self:pad(8)
