@@ -579,7 +579,7 @@ function M.connect(path)
 
     -- SASL en modo bloqueante (el socket aún no es nonblocking).
     local uid = tostring(ffi.C.getuid())
-    local hex = uid:gsub("%d", function(d) return string.format("%x", tonumber(d)) end)
+    local hex = uid:gsub(".", function(c) return string.format("%02x", c:byte()) end)
     local function write_all(data)
         local buf = ffi.new("uint8_t[?]", #data + 1)
         ffi.copy(buf, data)
@@ -799,7 +799,7 @@ function Connection:request_name(name, flags)
         destination = "org.freedesktop.DBus",
         interface = "org.freedesktop.DBus",
         member = "RequestName",
-        signature = "uu",
+        signature = "su",
         body = { name, flags or 4 },
     })
     if not r then return false, "request_name sin respuesta" end
