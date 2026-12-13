@@ -54,7 +54,7 @@ return {
 Los estilos de separador disponibles son `arrow`, `dock`, `gap`,
 `glyph`, `glyph_thick`, `island`, `minimal`, `none` y `underline`
 (`src/bar/styles/`). Además hay temas completos de barra en `themes/`
-(`dock`, `kde`, `win10`).
+(`dock`, `kde`, `win10`, `islands`, `arrow`, `underline`, `compact`).
 
 ### Widgets desde config (B5)
 
