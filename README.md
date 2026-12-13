@@ -100,7 +100,10 @@ con bspwm, i3, openbox, fluxbox o dwm.
     |   +-- LANE.desktop       -- entrada para login managers
     |-- palettes/              -- paletas de colores
     |-- icons-png/             -- iconos en PNG (por tamano)
-    +-- icons-src/             -- iconos fuente en SVG
+    |-- icons-src/             -- iconos fuente en SVG
+    +-- modules/               -- modulo del monorepo (barra, apps, daemons);
+                               --   cada uno con README, run, tests/ y
+                               --   tools/install.sh propio
 
 `run` resuelve LUA_PATH con dos raíces: `LANE/src` y `LaneTK`. Busca
 LaneTK en este orden: `$LANETK_DIR`, `~/proyectos/lanetk`, o
@@ -137,6 +140,15 @@ El instalador de LANE copia el repo a `/opt/lane/`, instala el
 `--no-modules`, instala los módulos del monorepo (`modules/`) en
 `/opt/lane-*`.
 
+Cada módulo trae además su propio instalador (`tools/install.sh`
+dentro del módulo), que respeta `LANE_MODULE_DIR` (raíz del módulo)
+y `LANE_MODULE_DST` (destino) para instalar o probar un módulo
+sueltos sin el resto:
+
+    cd modules/lane-notify
+    LANE_MODULE_DIR=$PWD LANE_MODULE_DST=/tmp/dest-notify \
+        bash tools/install.sh -y
+
 ---
 
 ## 5. Uso
@@ -167,6 +179,12 @@ La barra y el launcher se controlan con el CLI de lane-bar:
     /opt/lane-bar/bin/lane-bar toggle-launcher
     /opt/lane-bar/bin/lane-bar reload
 
+Desarrollo de módulos: cada módulo de `modules/` corre desde su
+propia raíz con su propio entry point y suite:
+
+    cd modules/lane-control && ./run tests/spec_canvas.lua
+    cd modules/lane-notify    && ./run tests/spec_bubble.lua
+
 Atajos típicos (declarados en `sxhkdrc`):
 
     super + d           → /opt/lane-bar/bin/lane-bar toggle-launcher
@@ -178,11 +196,32 @@ Atajos típicos (declarados en `sxhkdrc`):
 
 ## 6. Configuración
 
+La config compartida del entorno es UNA: la gestiona `lib.config`
+(LaneTK) con la cadena de fallback
+`$LANE_DESKTOP_CONFIG` → `~/.config/lane/desktop.lua` (generada por
+`lane-control`) → default del sistema → DEFAULTS empotrados. Todo el
+entorno (barra, launcher, módulos, daemons) consume la misma tabla y
+reacciona en caliente (`config.watch`). Claves principales:
+
+- **`bar.*`** (lane-bar): `enabled`, `position`, `height`, `margin`,
+  `follow_cursor`, `monitor` y `widgets = { left = {...},
+  center = {...}, right = {...} }`. Widgets disponibles: `start`,
+  `prompt`, `tasklist`, `workspaces`, `clock`, `cpu`, `mem`, `gpu`,
+  `temp`, `net`, `vol`, `bright`, `bat`. Si `widgets` no está
+  definido, manda la lista del tema.
+- **`theme.palette`**: nombre de paleta del catálogo `palettes/`
+  (ver `palettes/README.md`). La aplica LaneTK (`theme.load`) con
+  fallback al archivo legado `~/.config/lane/palette`.
+- **`session.notifications.*`** (lane-notify): `default_timeout`,
+  `width`, `margin`, `gap`, `max_visible` (ver el README del módulo).
+- **`launcher.*`** (lane-bar): ancla y layout del launcher.
+
+Config del núcleo fuera de esa tabla:
+
 - **`autostart.lua`** (raíz): daemons a lanzar con la sesión.
 - **`~/.config/lane/wm`**: WM a usar (`bspwm`, `i3`, ...). Lo lee
   `bin/lane-session`. El greeter lo persiste acá vía
   `/tmp/lane-wm-choice`.
-- **`~/.config/lane/palette`**: paleta activa. Lo lee LaneTK.
 - **`~/.config/lane/layout.lua`**: override del layout de la barra
   que edita la app de configuración. Sin él, manda el `layout.lua`
   de lane-bar.
@@ -211,6 +250,27 @@ declarados en `autostart.lua`. Log por daemon a `/tmp/lane-<name>.log`.
 **Wrapper de sesión** (`bin/lane-session`):
 Aplica `xrandr`, ejecuta el autostart, lee `~/.config/lane/wm` (o
 `/tmp/lane-wm-choice` si viene de un greeter) y hace `exec` al WM.
+
+**Notificaciones** (`modules/lane-notify`):
+Daemon `notifyd.lua` con la spec XDG Notifications sobre dbus
+(decoder/encoder propios). Burbujas flotantes con animación y tokens
+de tema, cola con `max_visible`, timeout por cliente o de la config.
+El fix del decoder (issue #12) y el E2E con bus real están citados en
+el README del módulo.
+
+**Bandeja XEmbed** (`modules/lane-tray`):
+Host XEmbed (`trayd.lua`) que acepta conexiones externas (p. ej.
+`nm-applet`) y está diseñado para incrustarse en la barra.
+
+**Configuración** (`modules/lane-control`):
+App que renderiza el schema de `lib.config` (claves por sección,
+navegación lateral, edición por tipo con hot-reload, reset al
+default con `Delete`). La fila `theme.palette` despliega el catálogo
+de paletas (clic o tecla `p`), con swatches inline.
+
+**Multimedia** (`modules/lane-media`):
+Base compartida de transporte, playlist y OSD para `lane-music` y
+`lane-video`: una sola UI, dos frontales.
 
 **Panel** (`src/panel.lua`, `src/panelapp.lua`):
 Ventana con un `TabbedPanel` dentro, con lazy loading de tabs y
