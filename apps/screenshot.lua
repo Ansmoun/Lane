@@ -76,28 +76,36 @@ local function blit_and_attach(win, w, h, radius)
 end
 
 -- ── CONF ──────────────────────────────────────────────────────────
+-- Migrado a lib.config (tarea L2): una sola config en
+-- ~/.config/lane/desktop.lua, sección screenshot.rec. El formato
+-- propio screenshot.conf queda como reserva de lectura: si existe,
+-- se importa una vez y se borra.
+local config = require("lib.config")
 local function load_conf()
-    local c = { quality = "mid", preset = "veryfast", crf = 23 }
-    local f = io.open(CONF_FILE, "r")
-    if not f then return c end
-    for line in f:lines() do
-        local k, v = line:match("^(%w+)%s*=%s*(.+)$")
-        if k == "quality" then c.quality = v
-        elseif k == "preset" then c.preset = v
-        elseif k == "crf"    then c.crf = tonumber(v) or 23 end
+    local cfg = config.get().screenshot.rec
+    local c = { quality = cfg.quality, preset = cfg.preset, crf = cfg.crf }
+    local legacy = io.open(CONF_FILE, "r")
+    if legacy then
+        for line in legacy:lines() do
+            local k, v = line:match("^(%w+)%s*=%s*(.+)$")
+            if k == "quality" then c.quality = v
+            elseif k == "preset" then c.preset = v
+            elseif k == "crf"    then c.crf = tonumber(v) or 23 end
+        end
+        legacy:close()
+        os.remove(CONF_FILE)
+        config.write("screenshot.rec", c)
+        log.info("screenshot", "screenshot.conf legacy importado a lib.config")
     end
-    f:close()
     return c
 end
 
 local function save_conf(c)
-    os.execute("mkdir -p '" .. HOME .. "/.config/lane'")
-    local f = io.open(CONF_FILE, "w")
-    if not f then return end
-    f:write("quality=" .. (c.quality or "mid") .. "\n")
-    f:write("preset="  .. (c.preset  or "veryfast") .. "\n")
-    f:write("crf="     .. tostring(c.crf or 23) .. "\n")
-    f:close()
+    config.write("screenshot.rec", {
+        quality = c.quality or "mid",
+        preset  = c.preset  or "veryfast",
+        crf     = c.crf or 23,
+    })
 end
 
 local function preset_for(quality, custom_preset, custom_crf)
