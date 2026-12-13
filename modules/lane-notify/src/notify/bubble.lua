@@ -156,6 +156,25 @@ function Manager:show(item)
     local markup_body = (item.hints and item.hints["body-markup"] ~= nil)
         and (item.hints["body-markup"][2] ~= false)
 
+    -- icono: ruta de archivo (app_icon absoluto) o nombre del tema de
+    -- iconos; falla con gracia (sin icono no hay burbuja rota).
+    local icon_surf = nil
+    local ic = item.app_icon
+    if ic and ic ~= "" then
+        local ok_img, images = pcall(require, "lib.images")
+        if ok_img and type(images.surface) == "function" then
+            if ic:sub(1, 1) == "/" then
+                icon_surf = images.surface(ic, 24, 24)
+            else
+                local ok_it, icon_theme = pcall(require, "lib.icon_theme")
+                if ok_it and type(icon_theme.resolve) == "function" then
+                    local p = icon_theme.resolve(ic, 24)
+                    if p then icon_surf = images.surface(p, 24, 24) end
+                end
+            end
+        end
+    end
+
     local win = Window.new(srv, {
         kind = "menu",
         override_redirect = true,
@@ -184,6 +203,12 @@ function Manager:show(item)
 
             local tx = PADDING
             local ty = PADDING
+            if icon_surf then
+                cairo.set_source_surface(cr, icon_surf, PADDING, ty + 2)
+                cairo.rectangle(cr, PADDING, ty + 2, 24, 24)
+                cairo.fill(cr)
+                tx = PADDING + 30
+            end
             local app = item.app_name ~= "" and item.app_name or "Notificación"
             pango.draw_text(cr, tx, ty, string.upper(app), "Sans 7.5",
                 { dim[1], dim[2], dim[3] })

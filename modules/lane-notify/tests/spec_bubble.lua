@@ -84,6 +84,49 @@ spec("re-show de la misma id reemplaza (hide+show)", function()
     eq(m:count(), 1, "una sola burbuja")
 end)
 
+spec("icono por ruta: images.surface recibe el path", function()
+    local got = nil
+    package.loaded["lib.images"] = nil
+    package.preload["lib.images"] = function()
+        return { surface = function(p, w, h)
+            got = { p, w, h }; return "SURF" end }
+    end
+    local m = bubble.Manager.new({})
+    m:show({ id = 20, app_name = "t", summary = "s", body = "",
+             app_icon = "/tmp/icono.png", actions = {}, timeout = 0 })
+    eq(got[1], "/tmp/icono.png")
+    eq(got[2], 24); eq(got[3], 24)
+    package.preload["lib.images"] = nil
+end)
+
+spec("icono por nombre: resuelve vía lib.icon_theme", function()
+    local resolved, surf_path = nil, nil
+    package.loaded["lib.icon_theme"] = nil
+    package.loaded["lib.images"] = nil
+    package.preload["lib.icon_theme"] = function()
+        return { resolve = function(n, s)
+            resolved = { n, s }; return "/usr/share/icons/x.png" end }
+    end
+    package.preload["lib.images"] = function()
+        return { surface = function(p) surf_path = p; return "SURF" end }
+    end
+    local m = bubble.Manager.new({})
+    m:show({ id = 21, app_name = "t", summary = "s", body = "",
+             app_icon = "dialog-info", actions = {}, timeout = 0 })
+    eq(resolved[1], "dialog-info")
+    eq(surf_path, "/usr/share/icons/x.png")
+    package.loaded["lib.images"] = nil
+    package.preload["lib.icon_theme"] = nil
+    package.preload["lib.images"] = nil
+end)
+
+spec("app_icon vacío o images rota: burbuja normal", function()
+    local m = bubble.Manager.new({})
+    m:show({ id = 22, app_name = "t", summary = "s", body = "",
+             app_icon = "", actions = {}, timeout = 0 })
+    eq(m.bubbles[22] ~= nil, true, "burbuja creada sin icono")
+end)
+
 spec("acciones: la altura crece con la fila de botones", function()
     local m = bubble.Manager.new({})
     m:show(item(1))
