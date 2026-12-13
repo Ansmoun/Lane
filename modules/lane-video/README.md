@@ -16,7 +16,15 @@ no cambia: el backend se registra por nombre y se elige con
     ./run app.lua <directorio> [--duration-ms=N] [--backend=NOMBRE]
 
 Teclas: Enter reproduce, Space play/pausa, n/p siguiente/anterior,
-Left/Right buscan ±10 s.
+Left/Right buscan ±10 s, f/F11 pantalla completa (también
+`--fullscreen` al arrancar). El OSD del canvas muestra glifo de
+estado, "pos / dur" y barra de progreso.
+
+## Consumo (shell con backend null, medido en sandbox)
+
+`./run app.lua <dir> --duration-ms=12000` en Xvfb 1024x768: RSS
+~14 MB, CPU ~0.08 s en 12 s (reposo con polling 250 ms). El backend
+real documentará el suyo frente a mpv puro cuando se apruebe libmpv.
 
 ## Instalación
 

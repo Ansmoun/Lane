@@ -54,6 +54,7 @@ function Canvas:draw(cr)
 
         cairo.set_rgb(cr, fg[1], fg[2], fg[3])
         pango.draw_text(cr, x + 12, y + 12, track.title or "")
+        pango.draw_text(cr, x + 12, y + h - 34, frame.progress_bar(pos, dur, 24))
     else
         cairo.set_rgb(cr, fg[1] * 0.6, fg[2] * 0.6, fg[3] * 0.6)
         pango.draw_text(cr, self.x0 + ww / 2 - 40, self.y0 + hh / 2 - 10,

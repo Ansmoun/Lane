@@ -87,6 +87,8 @@ function M.new(srv, T, opts)
             player:seek(-10); return true
         elseif n == "Right" then
             player:seek(10); return true
+        elseif n == "f" or n == "F11" then
+            if opts.toggle_fullscreen then opts.toggle_fullscreen(); return true end
         end
         return false
     end
