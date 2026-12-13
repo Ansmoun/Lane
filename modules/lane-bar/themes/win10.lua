@@ -36,6 +36,7 @@ return {
         
     },
     center = {
+        "workspaces",
         "tasklist",
     },
     right = {

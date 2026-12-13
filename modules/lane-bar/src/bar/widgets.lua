@@ -1046,6 +1046,155 @@ M.tasklist = function(T, srv, ctx)
     }
 end
 
+-- Workspace pills: escritorios EWMH como píldoras clicables. Click
+-- cambia de desktop (_NET_CURRENT_DESKTOP es 0-based); el activo se
+-- pinta con accent. Sin WM EWMH (desktop_count nil) el widget queda
+-- vacío y no estorba: la barra sigue renderizando.
+M.workspaces = function(T, srv, ctx)
+    local ewmh = ctx and ctx.ewmh
+    if not ewmh then
+        return { widget = Area.new({}), start = function() end,
+                 stop = function() end }
+    end
+
+    local FONT   = "DejaVu Sans 9"
+    local PILL_H = 16
+    local PAD_X  = 8
+    local GAP    = 4
+    local fg     = T.fg_rgb or { 0.9, 0.9, 0.9 }
+    local accent = T.accent_rgb or { 0.9, 0.7, 0.4 }
+    local sep    = T.separator_rgb or { 0.3, 0.3, 0.3 }
+
+    local Workspaces = setmetatable({}, { __index = Area })
+    Workspaces.__index = Workspaces
+
+    function Workspaces.new()
+        local self = setmetatable(Area.new({}), Workspaces)
+        self.theme = T
+        self.count = 0
+        self.active = nil      -- índice 0-based crudo de EWMH
+        self.names = {}
+        self.hover = nil       -- índice 1-based de píldora
+        self.min_h, self.max_h = PILL_H, PILL_H
+        self.min_w, self.max_w = 10, 10000
+        return self
+    end
+
+    local widget = Workspaces.new()
+
+    local function pill_label(i)
+        return (widget.names and widget.names[i]) or tostring(i)
+    end
+
+    function Workspaces:_pill_w(i)
+        return PAD_X * 2 + pango.measure(pill_label(i), FONT)
+    end
+
+    function Workspaces:_pills()
+        local total = 0
+        for i = 1, self.count do
+            total = total + self:_pill_w(i) + (i > 1 and GAP or 0)
+        end
+        local x = self.x0 + (self:getWidth() - total) / 2
+        local out = {}
+        for i = 1, self.count do
+            out[i] = { x = x, w = self:_pill_w(i), idx = i }
+            x = x + self:_pill_w(i) + GAP
+        end
+        return out
+    end
+
+    function Workspaces:askMinMax(minw, minh, maxw, maxh)
+        local total = 0
+        for i = 1, self.count do
+            total = total + self:_pill_w(i)
+            if i > 1 then total = total + GAP end
+        end
+        return minw + total, minh + PILL_H, maxw + total, maxh + PILL_H
+    end
+
+    function Workspaces:draw(cr)
+        local y = self.y0
+        local h = self:getHeight()
+        for _, p in ipairs(self:_pills()) do
+            local act = (self.active ~= nil and (p.idx - 1) == self.active)
+            local hov = (self.hover == p.idx)
+            if act then
+                cairo.set_rgba(cr, accent[1], accent[2], accent[3], 0.25)
+                cairo.rounded_rect(cr, p.x + 1, y + 1, p.w - 2, h - 2, 4)
+                cairo.fill(cr)
+            elseif hov then
+                cairo.set_rgba(cr, sep[1], sep[2], sep[3], 0.30)
+                cairo.rounded_rect(cr, p.x + 1, y + 1, p.w - 2, h - 2, 4)
+                cairo.fill(cr)
+            end
+            local lw, lh = pango.measure(pill_label(p.idx), FONT)
+            pango.draw_text(cr,
+                p.x + (p.w - lw) / 2,
+                y + (h - lh) / 2,
+                pill_label(p.idx), FONT,
+                { r = fg[1], g = fg[2], b = fg[3] })
+        end
+    end
+
+    function Workspaces:on_mouse_move(mx, my)
+        local idx = nil
+        for _, p in ipairs(self:_pills()) do
+            local lx = p.x - self.x0
+            if mx >= lx and mx < lx + p.w then idx = p.idx; break end
+        end
+        if idx ~= self.hover then
+            self.hover = idx
+            self:damage()
+        end
+    end
+
+    function Workspaces:on_mouse_press(mx, my, button)
+        if button ~= 1 then return end
+        for _, p in ipairs(self:_pills()) do
+            local lx = p.x - self.x0
+            if mx >= lx and mx < lx + p.w then
+                -- _NET_CURRENT_DESKTOP es 0-based.
+                pcall(ewmh.set_current_desktop, ewmh, p.idx - 1)
+                return
+            end
+        end
+    end
+
+    local function sync()
+        local n = ewmh:desktop_count()
+        if not n or n < 1 then
+            if widget.count ~= 0 then
+                widget.count = 0
+                widget:invalidate_layout()
+            end
+            return
+        end
+        widget.names = ewmh:desktop_names() or {}
+        widget.count = n
+        widget.active = ewmh:current_desktop()
+        widget:invalidate_layout()
+    end
+
+    local sub_id = ewmh:subscribe(function(atom)
+        if atom == ewmh.atoms._NET_CURRENT_DESKTOP
+           or atom == ewmh.atoms._NET_NUMBER_OF_DESKTOPS
+           or atom == ewmh.atoms._NET_DESKTOP_NAMES then
+            pcall(sync)
+        end
+    end)
+
+    return {
+        widget = widget,
+        start = function()
+            pcall(sync)
+        end,
+        stop = function()
+            if sub_id then ewmh:unsubscribe(sub_id); sub_id = nil end
+        end,
+    }
+end
+
 function M.register(name, fn) M[name] = fn end
 
 return M
