@@ -107,11 +107,6 @@ function M.new(srv, T, opts)
         state = st, theme = T,
         min_height = 200,
     }
-    st.on_change = function()
-        canvas:damage()
-        gallery.set_selected(st:current())
-        canvas:prefetch_neighbors(srv)
-    end
 
     local gallery = Gallery.new {
         theme = T, item_size = 96, gap = 6,
@@ -122,6 +117,14 @@ function M.new(srv, T, opts)
             end
         end,
     }
+
+    -- on_change DESPUÉS de crear gallery: el callback la referencia
+    -- como upvalue (si se asigna antes, era global nil).
+    st.on_change = function()
+        canvas:damage()
+        gallery.set_selected(st:current())
+        canvas:prefetch_neighbors(srv)
+    end
 
     local strip_bg = Area.new { min_height = 0 }
 
