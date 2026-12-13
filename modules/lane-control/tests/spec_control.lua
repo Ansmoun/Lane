@@ -82,5 +82,11 @@ spec("schema_from_config: deriva de DEFAULTS + suplemento", function()
     assert(sch["launcher.size"], "launcher.size presente")
 end)
 
+spec("default_of: valor por defecto por ruta", function()
+    eq(model.default_of("screenshot.delay_ms"), 0, "delay_ms default 0")
+    eq(model.default_of("no.existe"), nil)
+    eq(model.default_of(nil), nil)
+end)
+
 print(("spec_control: %d ok, %d fallan"):format(passed, failed))
 if failed > 0 then os.exit(1) end

@@ -1,16 +1,17 @@
 -- app.lua: lane-control — configuración del entorno (schema de lib.config).
 --
 --   ./run app.lua [--duration-ms=N] [--demo-toggle] [--demo-cycle]
---                [--demo-step]
+--                [--demo-step] [--demo-reset]
 
 local App = require("lib.app")
 
-local duration_ms, demo_toggle, demo_cycle, demo_step = nil, false, false, false
+local duration_ms, demo_toggle, demo_cycle, demo_step, demo_reset = nil, false, false, false, false
 for _, a in ipairs(arg or {}) do
     local n = a:match("^--duration%-ms=(%d+)$"); if n then duration_ms = tonumber(n) end
     if a == "--demo-toggle" then demo_toggle = true end
     if a == "--demo-cycle" then demo_cycle = true end
     if a == "--demo-step" then demo_step = true end
+    if a == "--demo-reset" then demo_reset = true end
 end
 
 local app = App.new {
@@ -49,6 +50,31 @@ local app = App.new {
                 end)
                 if not ok then
                     io.stderr:write("DEMO-STEP FALLO: " .. tostring(err) .. "\n")
+                end
+            end)
+        end
+        -- E2E sin XTEST: restaura el default de la clave seleccionada
+        -- (tecla Delete en la UI).
+        if demo_reset then
+            srv:add_timeout(600, function()
+                local ok, err = pcall(function()
+                    local model = require("src.control.model")
+                    local c = tab.canvas
+                    -- Apunta a screenshot.delay_ms para que el demo sea
+                    -- determinista (la primera sección es theme).
+                    local secs = model.sections(c.schema)
+                    for si, name in ipairs(secs) do
+                        if name == "screenshot" then c.sec_idx = si end
+                    end
+                    local ks = c:keys()
+                    for ki, k in ipairs(ks) do
+                        if k.path == "screenshot.delay_ms" then c.key_idx = ki end
+                    end
+                    c:reset_default()
+                    io.stderr:write("DEMO-RESET OK\n")
+                end)
+                if not ok then
+                    io.stderr:write("DEMO-RESET FALLO: " .. tostring(err) .. "\n")
                 end
             end)
         end

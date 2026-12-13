@@ -95,6 +95,20 @@ function Canvas:act(delta)
     self:damage()
 end
 
+-- Restaura el valor por defecto de la clave actual (tecla Delete).
+function Canvas:reset_default()
+    local k = self:current()
+    if not k or k.read_only then return end
+    local d = model.default_of(k.path)
+    if d == nil then
+        self.flash = "sin default: " .. k.path
+        self:damage()
+        return
+    end
+    self.flash = self:apply(k.path, d)
+    self:damage()
+end
+
 -- Edición de texto libre: solo para strings (sin opciones conocidas).
 function Canvas:type_char(ch)
     local k = self:current()
@@ -217,6 +231,7 @@ function M.new(srv, T, opts)
         elseif n == "Right" then canvas:act(1); return true
         elseif n == "Return" or n == "space" then canvas:act(nil); return true
         elseif n == "BackSpace" then canvas:backspace(); return true
+        elseif n == "Delete" then canvas:reset_default(); return true
         elseif #n == 1 then canvas:type_char(n); return true
         end
         return false
@@ -225,6 +240,7 @@ function M.new(srv, T, opts)
     return {
         widget = root,
         stop = function() end,
+        canvas = canvas,
     }
 end
 

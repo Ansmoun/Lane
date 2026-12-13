@@ -126,6 +126,21 @@ function M.schema_from_config(cfg)
     return out
 end
 
+-- Valor por defecto de una ruta "a.b.c" según lib.config.DEFAULTS
+-- (nil si la ruta no existe o el default es una tabla).
+function M.default_of(path)
+    local ok, lib = pcall(require, "lib.config")
+    if not ok or not lib or not lib.DEFAULTS then return nil end
+    local node = lib.DEFAULTS
+    for part in (path or ""):gmatch("[^%.]+") do
+        if type(node) ~= "table" then return nil end
+        node = node[part]
+        if node == nil then return nil end
+    end
+    if type(node) == "table" then return nil end
+    return node
+end
+
 -- Representación corta del valor para la lista.
 function M.fmt(value)
     if value == nil then return "(nil)" end
