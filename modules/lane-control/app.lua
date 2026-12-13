@@ -1,14 +1,16 @@
 -- app.lua: lane-control — configuración del entorno (schema de lib.config).
 --
 --   ./run app.lua [--duration-ms=N] [--demo-toggle] [--demo-cycle]
+--                [--demo-step]
 
 local App = require("lib.app")
 
-local duration_ms, demo_toggle, demo_cycle = nil, false, false
+local duration_ms, demo_toggle, demo_cycle, demo_step = nil, false, false, false
 for _, a in ipairs(arg or {}) do
     local n = a:match("^--duration%-ms=(%d+)$"); if n then duration_ms = tonumber(n) end
     if a == "--demo-toggle" then demo_toggle = true end
     if a == "--demo-cycle" then demo_cycle = true end
+    if a == "--demo-step" then demo_step = true end
 end
 
 local app = App.new {
@@ -30,6 +32,26 @@ local app = App.new {
         end
         -- E2E sin XTEST: cicla theme.palette por el camino del modelo
         -- (string con opciones conocidas) y recarga.
+        -- E2E sin XTEST: ajusta un número (+1) por el camino del
+        -- modelo (paso 0.5 para valores < 2).
+        if demo_step then
+            srv:add_timeout(600, function()
+                local ok, err = pcall(function()
+                    local config = require("lib.config")
+                    local model = require("src.control.model")
+                    local cfg = config.get()
+                    local cur = (cfg.screenshot and cfg.screenshot.delay_ms) or 5
+                    local nxt = model.adjust(cur, "number", 1)
+                    config.write("screenshot.delay_ms", nxt)
+                    config.reload()
+                    io.stderr:write(("DEMO-STEP OK %s -> %s\n")
+                        :format(tostring(cur), tostring(nxt)))
+                end)
+                if not ok then
+                    io.stderr:write("DEMO-STEP FALLO: " .. tostring(err) .. "\n")
+                end
+            end)
+        end
         if demo_cycle then
             srv:add_timeout(600, function()
                 local ok, err = pcall(function()
