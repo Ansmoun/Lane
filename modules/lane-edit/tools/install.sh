@@ -68,6 +68,10 @@ if ./run -e '
     echo "    OK"
 else
     echo "    FALLO" >&2
+    if [ -z "${LANETK_DIR:-}" ] && [ -n "${LANE_MODULE_DST:-}" ]; then
+        echo "    pista: en modo de prueba (LANE_MODULE_DST) define LANETK_DIR" >&2
+        echo "    para que la verificacion resuelva las librerias de LaneTK." >&2
+    fi
     exit 1
 fi
 
