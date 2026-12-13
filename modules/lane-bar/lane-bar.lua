@@ -531,6 +531,15 @@ config.watch(srv, function()
     else
         log.warn("bar", "recarga de tema fallo: %s", tostring(new_spec))
     end
+    -- La paleta también: reload_in_place re-resuelve find_palette_path,
+    -- que ahora lee theme.palette de config.lua (B6). Si falla, T se
+    -- queda como está (sin romper la barra).
+    local ok_pal = pcall(theme.reload_in_place, T)
+    if ok_pal then
+        log.info("bar", "paleta recargada: %s", tostring(T.path))
+    else
+        log.warn("bar", "recarga de paleta fallo; mantengo la actual")
+    end
     rebuild()
     if launcher then launcher:invalidate() end
 end)
