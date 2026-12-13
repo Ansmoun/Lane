@@ -151,5 +151,34 @@ spec("degrade: sin desktops el widget colapsa a 0", function()
     eq(minw, 0, "ancho 0 sin escritorios")
 end)
 
+spec("rueda: siguiente y anterior con wrap", function()
+    local res = widgets.workspaces(T, nil, { ewmh = make_ewmh() })
+    local w = res.widget
+    res.start()
+    -- El widget lee self.active (el WM lo actualiza por suscripción);
+    -- el fake no cambia current_desktop, así que la secuencia parte
+    -- siempre de active=1.
+    w:on_wheel(5)  -- siguiente: 1 -> 2
+    w:on_wheel(4)  -- anterior: 1 -> 0
+    w:on_wheel(4)  -- anterior con wrap: 0 -> 2
+    eq(#switches, 3)
+    eq(switches[1], 2, "siguiente")
+    eq(switches[2], 0, "anterior")
+    eq(switches[3], 2, "wrap hacia atrás")
+end)
+
+spec("rueda: sin activo o sin desktops es no-op", function()
+    local res = widgets.workspaces(T, nil, { ewmh = make_ewmh() })
+    local w = res.widget
+    res.start()
+    w.active = nil
+    w:on_wheel(5)
+    eq(#switches, 0, "sin activo")
+    w.count = 0
+    w.active = 0
+    w:on_wheel(5)
+    eq(#switches, 0, "sin desktops")
+end)
+
 print(("spec_workspaces: %d ok, %d fallan"):format(passed, failed))
 if failed > 0 then os.exit(1) end

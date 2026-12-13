@@ -1149,6 +1149,16 @@ M.workspaces = function(T, srv, ctx)
         end
     end
 
+    function Workspaces:on_wheel(dir)
+        -- Rueda: 4 = subir = escritorio anterior, 5 = siguiente.
+        -- Sin escritorios o sin activo conocido: no-op.
+        if self.count < 1 or self.active == nil then return end
+        local nxt = self.active + ((dir == 4) and -1 or 1)
+        if nxt < 0 then nxt = self.count - 1 end
+        if nxt >= self.count then nxt = 0 end
+        pcall(ewmh.set_current_desktop, ewmh, nxt)
+    end
+
     function Workspaces:on_mouse_press(mx, my, button)
         if button ~= 1 then return end
         for _, p in ipairs(self:_pills()) do
