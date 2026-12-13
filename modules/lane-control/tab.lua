@@ -32,6 +32,8 @@ function Canvas.new(opts)
     self.key_idx = 1
     self.flash = nil       -- texto de feedback temporal
     self._pal_cache = {}   -- nombre -> colores (swatches de theme.palette)
+    self.picker_open = false
+    self._palette_names = nil
     self.min_w, self.max_w = 480, 10000
     self.min_h, self.max_h = 320, 10000
     return self
@@ -150,8 +152,27 @@ function Canvas:on_mouse_press(mx, my, button)
     local ks = self:keys()
     if #ks == 0 then return end
     local i = math.floor((my - 12) / ROW_H) + 1
+    -- Clic dentro del catálogo abierto (filas bajo las claves).
+    if self.picker_open and i > #ks then
+        local names = self:palette_names()
+        local pi = i - #ks
+        if pi >= 1 and pi <= #names then
+            self.flash = self:apply("theme.palette", names[pi])
+            self.picker_open = false
+            self:damage()
+        end
+        return
+    end
     if i < 1 or i > #ks then return end
+    local k = ks[i]
+    -- Segundo clic sobre theme.palette: despliega/oculta el catálogo.
+    if k.path == "theme.palette" and self.key_idx == i then
+        self.picker_open = not self.picker_open
+        self:damage()
+        return
+    end
     self.key_idx = i
+    self.picker_open = false
     self:act(nil)
 end
 
@@ -175,6 +196,18 @@ function Canvas:palette_colors(name)
     end
     self._pal_cache[name] = p.colors
     return p.colors
+end
+
+function Canvas:palette_names()
+    if self._palette_names then return self._palette_names end
+    local ok_t, th = pcall(require, "lib.theme")
+    local names = {}
+    if ok_t and th.list_palettes then
+        local ok_p, list = pcall(th.list_palettes)
+        if ok_p and type(list) == "table" then names = list end
+    end
+    self._palette_names = names
+    return names
 end
 
 local SWATCH_KEYS = { "bg", "bg_card", "accent", "fg", "urgent" }
@@ -249,6 +282,46 @@ function Canvas:draw(cr)
                     sx = sx + 20
                 end
             end
+        end
+    end
+
+    -- Catálogo de paletas (picker inline) bajo las claves.
+    if self.picker_open then
+        local cur = config.get()
+        local active = cur.theme and cur.theme.palette
+        local names = self:palette_names()
+        local ky = self.y0 + 12 + #ks * ROW_H
+        for j, name in ipairs(names) do
+            local y = ky + (j - 1) * ROW_H
+            if y + ROW_H > self.y0 + hh - 28 then break end
+            local sel = (name == active)
+            if sel then
+                cairo.set_rgb(cr, card[1], card[2], card[3])
+                cairo.rectangle(cr, x - 8, y - 4, ww - SEC_W - 40, ROW_H - 4)
+                cairo.fill(cr)
+                cairo.set_rgb(cr, accent[1], accent[2], accent[3])
+                cairo.rectangle(cr, x - 8, y - 4, 3, ROW_H - 4)
+                cairo.fill(cr)
+            end
+            local cols = self:palette_colors(name)
+            if cols then
+                local sx = x
+                for _, key in ipairs(SWATCH_KEYS) do
+                    local hex = cols[key]
+                    if hex then
+                        local r, g, b = G.hex_to_rgba(hex)
+                        cairo.set_rgb(cr, r, g, b)
+                        cairo.rectangle(cr, sx, y, 18, ROW_H - 8)
+                        cairo.fill(cr)
+                    end
+                    sx = sx + 20
+                end
+            end
+            cairo.set_rgb(cr,
+                sel and accent[1] or fg[1],
+                sel and accent[2] or fg[2],
+                sel and accent[3] or fg[3])
+            pango.draw_text(cr, x + 120, y, name)
         end
     end
 

@@ -2,6 +2,7 @@
 --
 --   ./run app.lua [--duration-ms=N] [--demo-toggle] [--demo-cycle]
 --                [--demo-step] [--demo-reset] [--demo-string]
+--                [--demo-picker]
 
 local App = require("lib.app")
 
@@ -13,6 +14,7 @@ for _, a in ipairs(arg or {}) do
     if a == "--demo-step" then demo_step = true end
     if a == "--demo-reset" then demo_reset = true end
     if a == "--demo-string" then demo_string = true end
+    if a == "--demo-picker" then demo_picker = true end
 end
 
 local app = App.new {
@@ -51,6 +53,22 @@ local app = App.new {
                 end)
                 if not ok then
                     io.stderr:write("DEMO-STEP FALLO: " .. tostring(err) .. "\n")
+                end
+            end)
+        end
+        -- E2E sin XTEST: abre el catálogo de paletas (picker inline).
+        if demo_picker then
+            srv:add_timeout(600, function()
+                local ok, err = pcall(function()
+                    local c = tab.canvas
+                    c.sec_idx = 1  -- sección "theme"
+                    c.key_idx = 1  -- theme.palette
+                    c.picker_open = true
+                    c:damage()
+                    io.stderr:write("DEMO-PICKER OK\n")
+                end)
+                if not ok then
+                    io.stderr:write("DEMO-PICKER FALLO: " .. tostring(err) .. "\n")
                 end
             end)
         end

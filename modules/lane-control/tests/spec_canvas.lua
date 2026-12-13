@@ -48,13 +48,18 @@ local SCHEMA = {
     ["screenshot.delay_ms"] = "number",
 }
 
--- fixture: paleta nord en dir temporal
+-- fixtures: paletas nord y dracula en dir temporal
 os.execute("mkdir -p /tmp/spec-palettes")
-do
-    local f = io.open("/tmp/spec-palettes/nord.lua", "w")
-    f:write("return { colors = { bg = '#2e3440', accent = '#88c0d0' } }")
+for name, accent in pairs({ nord = "#88c0d0", dracula = "#bd93f9" }) do
+    local f = io.open("/tmp/spec-palettes/" .. name .. ".lua", "w")
+    f:write("return { colors = { bg = '#111111', accent = '" .. accent
+        .. "' } }")
     f:close()
 end
+local NAMES = { "dracula", "nord" }  -- orden de theme.list_palettes stub
+
+local ROW_H = 26
+local ROW2 = ROW_H + 2  -- primera fila del catálogo tras las claves
 
 local function make()
     writes = {}
@@ -63,12 +68,40 @@ local function make()
     return c
 end
 
-spec("clic en fila selecciona y aplica (toggle/ciclar)", function()
+spec("1er clic en theme.palette despliega el catálogo", function()
     local c = make()
     c:on_mouse_press(300, 20, 1)
     eq(c.key_idx, 1, "fila 1 seleccionada")
+    eq(c.picker_open, true, "picker abierto")
+    eq(#writes, 0, "sin escritura aún")
+end)
+
+spec("2do clic en theme.palette cierra el catálogo", function()
+    local c = make()
+    c:on_mouse_press(300, 20, 1)
+    c:on_mouse_press(300, 20, 1)
+    eq(c.picker_open, false, "picker cerrado")
+    eq(#writes, 0, "sin escritura")
+end)
+
+spec("clic en fila del catálogo aplica la paleta", function()
+    local c = make()
+    c.palette_names = function() return NAMES end
+    c:on_mouse_press(300, 20, 1)          -- abre picker
+    c:on_mouse_press(300, 12 + ROW2, 1)   -- fila 1 del catálogo
     eq(#writes, 1, "una escritura")
     eq(writes[1].path, "theme.palette", "clave escrita")
+    eq(writes[1].value, NAMES[1], "paleta aplicada")
+    eq(c.picker_open, false, "picker cerrado tras aplicar")
+end)
+
+spec("clic en fila del catálogo fuera de rango no escribe", function()
+    local c = make()
+    c.palette_names = function() return NAMES end
+    c:on_mouse_press(300, 20, 1)
+    c:on_mouse_press(300, 12 + 26 * 9, 1)  -- fila 8: fuera
+    eq(#writes, 0, "sin escritura")
+    eq(c.picker_open, true, "picker sigue abierto")
 end)
 
 spec("clic que cae fuera de filas no hace nada", function()

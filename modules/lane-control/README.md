@@ -15,7 +15,14 @@ temas) reaccionan al momento.
 ./run app.lua --duration-ms=8000     # sale sola (para pruebas)
 ./run app.lua --demo-toggle          # a los 600 ms escribe
                                      # screenshot.delay_ms=5 (E2E sin XTEST)
+./run app.lua --demo-picker          # abre el catálogo de paletas (swatches)
 ```
+
+## Ratón
+
+- Clic en una fila: la selecciona y aplica su acción (toggle/ciclar).
+- Clic en la fila `theme.palette`: despliega el catálogo de paletas
+  (swatches + nombre); clic en una paleta la aplica y cierra el catálogo.
 
 ## Teclas
 
