@@ -160,10 +160,12 @@ spec("rueda: siguiente y anterior con wrap", function()
     -- siempre de active=1.
     w:on_wheel(5)  -- siguiente: 1 -> 2
     w:on_wheel(4)  -- anterior: 1 -> 0
-    w:on_wheel(4)  -- anterior con wrap: 0 -> 2
-    eq(#switches, 3)
     eq(switches[1], 2, "siguiente")
     eq(switches[2], 0, "anterior")
+    -- Wrap: el WM ya movió el activo a 0 (primer escritorio); ir
+    -- hacia atrás envuelve al último.
+    w.active = 0
+    w:on_wheel(4)
     eq(switches[3], 2, "wrap hacia atrás")
 end)
 
