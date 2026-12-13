@@ -496,7 +496,8 @@ local function build_sistema(T, state, set_status)
         { widget = W.Group.new {
             orientation = "horizontal", spacing = 8,
             children = {
-                { widget = b("Reiniciar sesión", "(bspc quit) >/dev/null 2>&1 &"),
+                { widget = b("Reiniciar sesión",
+                    "(pkill -TERM \"$(cat ~/.config/lane/wm 2>/dev/null || echo bspwm)\") >/dev/null 2>&1 &"),
                   weight = 0 },
                 { widget = b("Reiniciar sistema",
                     "(loginctl reboot) >/dev/null 2>&1 &"), weight = 0 },

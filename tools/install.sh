@@ -33,11 +33,11 @@ else
     REAL_HOME="$HOME"
 fi
 
-SRC="${REAL_HOME}/proyectos/lane"
-DST="/opt/lane"
-TK_DST="/opt/lanetk"
+SRC="${LANE_SRC:-${REAL_HOME}/proyectos/lane}"
+DST="${LANE_DST:-/opt/lane}"
+TK_DST="${LANE_TK_DST:-/opt/lanetk}"
 
-if [ "$(id -u)" -ne 0 ]; then
+if [ "$(id -u)" -ne 0 ] && [ -z "${LANE_DST:-}" ]; then
     echo "install.sh: necesita root. Correlo con sudo." >&2
     exit 1
 fi
@@ -108,7 +108,9 @@ echo
 if [ -n "$MISSING" ]; then
     echo "==> Faltan dependencias:$MISSING"
     echo
-    if is_void; then
+    if [ -n "${LANE_DST:-}" ]; then
+        echo "    Modo prueba (LANE_DST): se continúa sin ellas."
+    elif is_void; then
         echo "    Paquetes sugeridos para Void:"
         echo "      xbps-install -S scrot xdotool xwininfo slop ffmpeg \\"
         echo "                     xrandr xmodmap xclip xdg-utils fd elogind"
@@ -169,7 +171,9 @@ echo "==> Instalando .desktop para login managers"
 XSESSION_DIR="/usr/share/xsessions"
 DESKTOP_SRC="$DST/tools/LANE.desktop"
 DESKTOP_DST="$XSESSION_DIR/LANE.desktop"
-if [ -f "$DESKTOP_SRC" ]; then
+if [ -n "${LANE_DST:-}" ]; then
+    echo "    Modo prueba (LANE_DST): se omite el .desktop de sistema."
+elif [ -f "$DESKTOP_SRC" ]; then
     mkdir -p "$XSESSION_DIR"
     sed "s|@LANE_SESSION@|$DST/bin/lane-session|g" \
         "$DESKTOP_SRC" > "$DESKTOP_DST"
@@ -184,7 +188,9 @@ fi
 echo
 
 # --- Módulos del monorepo ---
-if [ "$INSTALL_SATS" -eq 1 ]; then
+if [ -n "${LANE_DST:-}" ]; then
+    echo "==> Modo prueba (LANE_DST): módulos omitidos (instalan en /opt/)"
+elif [ "$INSTALL_SATS" -eq 1 ]; then
     echo "==> Instalando módulos del monorepo"
     SATS="lane-bar lane-launcher lane-files lane-sysmon lane-network \
           lane-disks lane-procs lane-search lane-battery laneter"

@@ -2,6 +2,10 @@
 # bin/lane-session: wrapper de sesión de LANE.
 # Uso: startx              (lee ~/.xinitrc que invoca este script)
 #      startx /ruta/al/bin/lane-session
+#      lane-session i3    (forzar WM: i3, openbox, labwc, bspwm, ...)
+#
+# LANE_SESSION_DRY_RUN=1: imprime el WM elegido y sale SIN tocar
+# audio, monitores ni autostart (verificable en sandbox/CI).
 
 # Detectar la raiz del proyecto a partir de la ubicacion del script.
 # Funciona tanto en desarrollo (~/proyectos/lane/bin/) como en
@@ -9,6 +13,55 @@
 SELF="$(readlink -f "$0")"
 PROJECT="$(dirname "$(dirname "$SELF")")"
 WM_CONF="$HOME/.config/lane/wm"
+
+# Eleccion de WM, en orden de prioridad:
+#   1. $1 -- WM pedido explicitamente. Si no existe en PATH, NO se
+#      aborta la sesion: se avisa y se cae a la cadena de abajo.
+#   2. /tmp/lane-wm-choice -- lo escribe el greeter antes de autenticar
+#   3. ~/.config/lane/wm  -- persistente
+#   4. default: bspwm
+#
+# Caso especial: si el id elegido es "LANE", significa que el
+# usuario eligio la entrada LANE del greeter (nuestro .desktop en
+# ~/.local/share/xsessions/). En ese caso no hay que exec "LANE":
+# se usa el WM persistido en ~/.config/lane/wm.
+PEDIDO="$1"
+elegir_wm() {
+    if [ -n "$PEDIDO" ]; then
+        if command -v "$PEDIDO" >/dev/null 2>&1; then
+            echo "$PEDIDO"; return 0
+        fi
+        echo "lane-session: WM pedido '$PEDIDO' no esta en PATH, uso la cadena de reserva" >&2
+    fi
+    TMP_WM="/tmp/lane-wm-choice"
+    if [ -f "$TMP_WM" ]; then
+        WM=$(head -1 "$TMP_WM" | tr -d '[:space:]')
+        rm -f "$TMP_WM"
+        if [ "$WM" = "LANE" ]; then
+            echo "greeter eligio LANE, usando WM persistido" >&2
+            if [ -f "$WM_CONF" ]; then
+                WM=$(head -1 "$WM_CONF" | tr -d '[:space:]')
+            else
+                WM="bspwm"
+            fi
+        else
+            mkdir -p "$(dirname "$WM_CONF")"
+            echo "$WM" > "$WM_CONF"
+            echo "WM elegido por greeter: $WM (persistido en $WM_CONF)" >&2
+        fi
+    elif [ -f "$WM_CONF" ]; then
+        WM=$(head -1 "$WM_CONF" | tr -d '[:space:]')
+    fi
+    [ -z "$WM" ] && WM="bspwm"
+    echo "$WM"
+}
+
+if [ "${LANE_SESSION_DRY_RUN:-0}" = "1" ]; then
+    WM=$(elegir_wm)
+    echo "DRY-RUN: WM elegido = $WM"
+    exit 0
+fi
+
 # Log por proceso: /tmp/lane-session-<pid>.log.
 # Un archivo unico es fragil: dos sesiones en paralelo lo pisan, y
 # si el archivo quedo de una corrida con sudo, ansmoun no puede
@@ -116,34 +169,11 @@ echo "--- ejecutando autostart ---"
 ./run apps/autostart.lua
 echo "autostart exit=$?"
 
-# Elegir WM, en orden de prioridad:
-#   1. /tmp/lane-wm-choice -- lo escribe el greeter antes de autenticar
-#   2. ~/.config/lane/wm  -- persistente
-#   3. default: bspwm
-#
-# Caso especial: si el id elegido es "LANE", significa que el
-# usuario eligio la entrada LANE del greeter (nuestro .desktop en
-# ~/.local/share/xsessions/). En ese caso no hay que exec "LANE":
-# se usa el WM persistido en ~/.config/lane/wm.
-TMP_WM="/tmp/lane-wm-choice"
-if [ -f "$TMP_WM" ]; then
-    WM=$(head -1 "$TMP_WM" | tr -d '[:space:]')
-    rm -f "$TMP_WM"
-    if [ "$WM" = "LANE" ]; then
-        echo "greeter eligio LANE, usando WM persistido"
-        if [ -f "$WM_CONF" ]; then
-            WM=$(head -1 "$WM_CONF" | tr -d '[:space:]')
-        else
-            WM="bspwm"
-        fi
-    else
-        mkdir -p "$(dirname "$WM_CONF")"
-        echo "$WM" > "$WM_CONF"
-        echo "WM elegido por greeter: $WM (persistido en $WM_CONF)"
-    fi
-elif [ -f "$WM_CONF" ]; then
-    WM=$(head -1 "$WM_CONF" | tr -d '[:space:]')
+# El WM ya se eligio arriba (elegir_wm: $1 > greeter > config > default)
+# y el dry-run salio antes de tocar nada. Aqui solo queda ejecutarlo.
+if ! command -v "$WM" >/dev/null 2>&1; then
+    echo "lane-session: el WM '$WM' no esta en PATH; no puedo arrancar sesion" >&2
+    exit 1
 fi
-[ -z "$WM" ] && WM="bspwm"
 echo "--- exec $WM ---"
 exec "$WM"
