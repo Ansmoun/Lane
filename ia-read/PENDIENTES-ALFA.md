@@ -1,6 +1,8 @@
 # PENDIENTES — Lane — lista ALFA
 
-> Actualizada: 2026-12-12 · Origen: cuartel (`Ansmoun/Central-`) · La mantiene el COORD
+> Actualizada: 2026-12-13 (rev. 3, jornada 5h) · Origen: cuartel (`Ansmoun/Central-`) · La mantiene el COORD
+> Estado: SIN sesión de código aún; los avances de toolkit de LaneTK
+> (foco EWMH, soak) viven en ramas `vibe/` de LaneTK pendientes de merge
 > Fuentes: `ROADMAP.md` de LaneTK (Fases 1–5), `README.md` y `AGENTS.md` del repo
 
 **Cómo usar**: mapa de pendientes del repo dividido por rol. Asignación TENTATIVA —
@@ -29,5 +31,5 @@ verificado, PROHIBIDO re-implementarlo. Antes de empezar:
 
 ## Regla de reloj
 
-Sesión de 7h30; a las 5h de reloj, modo cierre (unidad, commit, ESTADO, REPORTE).
+Sesión de 5h; a las 4h de reloj, modo cierre (unidad, commit, ESTADO, REPORTE).
 Push mínimo cada 20 min. El detalle vive en `Central-/PROTOCOLO.md`.
