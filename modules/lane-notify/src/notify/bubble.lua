@@ -82,6 +82,10 @@ function Manager.new(srv, opts)
         theme = opts.theme,
         on_dismiss = opts.on_dismiss,
         on_action = opts.on_action,
+        width = opts.width or WIDTH,
+        gap = opts.gap or GAP,
+        margin = opts.margin or MARGIN,
+        max_visible = opts.max_visible,
         bubbles = {},   -- id -> {win=..., item=...}
     }, Manager)
     return self
@@ -97,6 +101,14 @@ end
 
 function Manager:show(item)
     self:hide(item.id)
+    -- Límite de burbujas simultáneas: expulsa la más antigua (arriba).
+    if self.max_visible and self:count() >= self.max_visible then
+        local oldest
+        for id, b in pairs(self.bubbles) do
+            if not oldest or b.y < self.bubbles[oldest].y then oldest = id end
+        end
+        if oldest then self:hide(oldest) end
+    end
     local T = self:_theme()
     local srv = self.srv
 
@@ -110,17 +122,17 @@ function Manager:show(item)
         sh = list[1].h or 800
     end
 
-    local body_lines = wrap(item.body, WIDTH - 2 * PADDING, body_font)
+    local body_lines = wrap(item.body, self.width - 2 * PADDING, body_font)
     local body_h = #body_lines * 16
     local h = PADDING + 20 + (item.body ~= "" and (4 + body_h) or 0) + PADDING
 
     -- posición: apiladas hacia abajo desde arriba-derecha
-    local y = MARGIN
+    local y = self.margin
     for _, b in pairs(self.bubbles) do
         local bh = b.h or 0
-        if b.y + bh + GAP > y then y = b.y + bh + GAP end
+        if b.y + bh + self.gap > y then y = b.y + bh + self.gap end
     end
-    local x = sw - WIDTH - MARGIN
+    local x = sw - self.width - self.margin
 
     local this = self
     local id = item.id
@@ -131,7 +143,7 @@ function Manager:show(item)
     local win = Window.new(srv, {
         kind = "menu",
         override_redirect = true,
-        x = x, y = y, width = WIDTH, height = h,
+        x = x, y = y, width = self.width, height = h,
         backing_store = 2,
         title = "lane-notify-bubble",
         on_draw = function(cr, cw, ch)
@@ -194,7 +206,7 @@ function Manager:show(item)
     win:damage_all()
     win:draw()
     xcb.flush(srv.conn)
-    log.info("lane-notify", "burbuja %d en (%d,%d) %dx%d", id, x, y, WIDTH, h)
+    log.info("lane-notify", "burbuja %d en (%d,%d) %dx%d", id, x, y, self.width, h)
     return win
 end
 

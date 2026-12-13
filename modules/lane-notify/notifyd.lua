@@ -79,12 +79,37 @@ local bubble = require("src.notify.bubble")
 local srv = Server.new({ exit_on_empty = false })
 local T = theme.load()
 
+-- Claves propias con fallbacks (para-ALFA: formalizarlas en el schema
+-- de lib.config, canal [A02]/[B07]).
+local ncfg = { default_timeout = 5000, width = 340, margin = 12,
+               gap = 8, max_visible = 4 }
+local ok_cfg, config = pcall(require, "lib.config")
+if ok_cfg then
+    local ok_g, cfg = pcall(config.get)
+    if ok_g and type(cfg) == "table" and type(cfg.session) == "table"
+        and type(cfg.session.notifications) == "table" then
+        local n = cfg.session.notifications
+        if type(n.default_timeout) == "number" then
+            ncfg.default_timeout = n.default_timeout end
+        if type(n.width) == "number" then ncfg.width = n.width end
+        if type(n.margin) == "number" then ncfg.margin = n.margin end
+        if type(n.gap) == "number" then ncfg.gap = n.gap end
+        if type(n.max_visible) == "number" then
+            ncfg.max_visible = n.max_visible end
+    end
+end
+
 local manager = bubble.Manager.new(srv, {
     theme = T,
+    width = ncfg.width,
+    margin = ncfg.margin,
+    gap = ncfg.gap,
+    max_visible = ncfg.max_visible,
     on_dismiss = function(id) end,   -- service:close lo emite el daemon
 })
 
 local svc = service.new({
+    default_timeout = ncfg.default_timeout,
     on_show = function(item)
         events.notify = events.notify + 1
         log_event(("NOTIFY id=%d app=%s summary=%s"):format(
