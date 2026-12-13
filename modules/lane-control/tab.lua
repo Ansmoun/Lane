@@ -145,6 +145,31 @@ function Canvas:backspace()
     self:damage()
 end
 
+-- Teclado: devuelve true si consumió la tecla.
+function Canvas:on_key(n)
+    if type(n) == "table" then n = n.pressed == false and nil or n.name end
+    if type(n) ~= "string" then return false end
+    if n == "Up" then self:move_key(-1); return true
+    elseif n == "Down" then self:move_key(1); return true
+    elseif n == "Left" then self:act(-1); return true
+    elseif n == "Right" then self:act(1); return true
+    elseif n == "Return" or n == "space" then self:act(nil); return true
+    elseif n == "BackSpace" then self:backspace(); return true
+    elseif n == "Delete" then self:reset_default(); return true
+    elseif n == "p" then
+        local k = self:current()
+        if k and k.path == "theme.palette" then
+            self.picker_open = not self.picker_open
+            self:damage()
+            return true
+        end
+        self:type_char(n)
+        return true
+    elseif #n == 1 then self:type_char(n); return true
+    end
+    return false
+end
+
 -- Clic: selecciona la fila bajo el cursor y aplica su acción
 -- (toggle/ciclar). Igual que Enter sobre esa fila.
 function Canvas:on_mouse_press(mx, my, button)
@@ -353,17 +378,7 @@ function M.new(srv, T, opts)
 
     root.on_key = function(_, key)
         if not key.pressed then return false end
-        local n = key.name
-        if n == "Up" then canvas:move_key(-1); return true
-        elseif n == "Down" then canvas:move_key(1); return true
-        elseif n == "Left" then canvas:act(-1); return true
-        elseif n == "Right" then canvas:act(1); return true
-        elseif n == "Return" or n == "space" then canvas:act(nil); return true
-        elseif n == "BackSpace" then canvas:backspace(); return true
-        elseif n == "Delete" then canvas:reset_default(); return true
-        elseif #n == 1 then canvas:type_char(n); return true
-        end
-        return false
+        return canvas:on_key(key.name)
     end
 
     return {

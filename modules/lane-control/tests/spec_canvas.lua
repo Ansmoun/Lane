@@ -141,5 +141,20 @@ spec("apply de theme.palette invalida el cache", function()
     eq(c._pal_cache.nord, nil, "cache vaciado")
 end)
 
+spec("tecla p en theme.palette alterna el catálogo", function()
+    local c = make()
+    c:on_key({ pressed = true, name = "p" })
+    eq(c.picker_open, true, "abierto con p")
+    c:on_key({ pressed = true, name = "p" })
+    eq(c.picker_open, false, "cerrado con p otra vez")
+end)
+
+spec("tecla p fuera de theme.palette escribe el carácter", function()
+    local c = make()
+    c.sec_idx = 2  -- screenshot.delay_ms es number; p no debe abrir nada
+    c:on_key({ pressed = true, name = "p" })
+    eq(c.picker_open, false, "catálogo no abierto")
+end)
+
 print(("spec_canvas: %d ok, %d fallan"):format(passed, failed))
 os.exit(failed == 0 and 0 or 1)
