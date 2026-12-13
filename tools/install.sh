@@ -1,14 +1,14 @@
 #!/bin/sh
-# install.sh: instala LANE, su dependencia LaneTK y los proyectos
-# satélite del ecosistema en /opt/.
+# install.sh: instala LANE, su dependencia LaneTK y los módulos del
+# monorepo (modules/) en /opt/.
 #
 # Uso:
 #   cd ~/proyectos/lane
-#   sudo tools/install.sh [-y] [--install-deps] [--no-satellites]
+#   sudo tools/install.sh [-y] [--install-deps] [--no-modules]
 #
 # -y, --yes            no pedir confirmación
 #     --install-deps   instalar dependencias faltantes (solo Void Linux)
-#     --no-satellites  no instalar los proyectos satélite
+#     --no-modules     no instalar los módulos (alias histórico: --no-satellites)
 
 set -e
 
@@ -19,6 +19,7 @@ while [ $# -gt 0 ]; do
     case "$1" in
         -y|--yes)          AUTO_YES=1 ;;
         --install-deps)    INSTALL_DEPS=1 ;;
+        --no-modules)      INSTALL_SATS=0 ;;
         --no-satellites)   INSTALL_SATS=0 ;;
         -h|--help)         sed -n '2,12p' "$0"; exit 0 ;;
         *)                 echo "Argumento desconocido: $1" >&2; exit 1 ;;
@@ -182,30 +183,30 @@ if [ -f "$USER_DESKTOP" ]; then
 fi
 echo
 
-# --- Satélites ---
+# --- Módulos del monorepo ---
 if [ "$INSTALL_SATS" -eq 1 ]; then
-    echo "==> Instalando proyectos satélite"
+    echo "==> Instalando módulos del monorepo"
     SATS="lane-bar lane-launcher lane-files lane-sysmon lane-network \
-          lane-disks lane-procs lane-search lane-battery"
+          lane-disks lane-procs lane-search lane-battery laneter"
     for s in $SATS; do
-        sat_src="${REAL_HOME}/proyectos/$s"
-        sat_installer="$sat_src/tools/install.sh"
-        if [ -d "$sat_src" ] && [ -x "$sat_installer" ]; then
+        mod_dir="$SRC/modules/$s"
+        mod_inst="$mod_dir/tools/install.sh"
+        if [ -f "$mod_inst" ]; then
             echo "--- $s ---"
-            "$sat_installer" -y 2>&1 | tail -3
-        elif [ -d "$sat_src" ]; then
+            LANE_MODULE_DIR="$mod_dir" "$mod_inst" -y 2>&1 | tail -3
+        elif [ -d "$mod_dir" ]; then
             echo "--- $s --- (sin install.sh, omitido)"
         else
-            echo "--- $s --- (no clonado, omitido)"
+            echo "--- $s --- (no existe en modules/, omitido)"
         fi
         echo
     done
 else
-    echo "==> Satélites omitidos (--no-satellites)"
+    echo "==> Módulos omitidos (--no-modules)"
 fi
 
 echo
 echo "==> Instalación completa."
 echo "    LANE en $DST"
 echo "    .desktop en $DESKTOP_DST"
-echo "    Satélites en /opt/lane-*"
+echo "    Módulos en /opt/lane-*"

@@ -14,7 +14,7 @@ if [ -n "${SUDO_USER:-}" ]; then
 else
     REAL_HOME="$HOME"
 fi
-SRC="${REAL_HOME}/proyectos/laneter"
+SRC="${LANE_MODULE_DIR:-${REAL_HOME}/proyectos/laneter}"
 DST="/opt/laneter"
 if [ "$(id -u)" -ne 0 ]; then echo "necesita root"; exit 1; fi
 if [ ! -f "$SRC/laneter.lua" ]; then echo "falta $SRC/laneter.lua"; exit 1; fi

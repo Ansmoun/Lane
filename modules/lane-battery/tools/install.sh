@@ -18,7 +18,7 @@ else
     REAL_HOME="$HOME"
 fi
 
-SRC="${REAL_HOME}/proyectos/lane-battery"
+SRC="${LANE_MODULE_DIR:-${REAL_HOME}/proyectos/lane-battery}"
 DST="/opt/lane-battery"
 
 if [ "$(id -u)" -ne 0 ]; then

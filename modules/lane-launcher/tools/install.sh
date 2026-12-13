@@ -20,7 +20,7 @@ echo "    Atajo (sxhkdrc):"
 echo "      super + d"
 echo "          /opt/lane-bar/bin/lane-bar toggle-launcher"
 exit 1
-SRC="${REAL_HOME}/proyectos/lane-launcher"
+SRC="${LANE_MODULE_DIR:-${REAL_HOME}/proyectos/lane-launcher}"
 DST="/opt/lane-launcher"
 if [ "$(id -u)" -ne 0 ]; then echo "necesita root"; exit 1; fi
 if [ ! -f "$SRC/lane-launcher.lua" ]; then echo "falta $SRC/lane-launcher.lua"; exit 1; fi

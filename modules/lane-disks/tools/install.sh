@@ -14,7 +14,7 @@ if [ -n "${SUDO_USER:-}" ]; then
 else
     REAL_HOME="$HOME"
 fi
-SRC="${REAL_HOME}/proyectos/lane-disks"
+SRC="${LANE_MODULE_DIR:-${REAL_HOME}/proyectos/lane-disks}"
 DST="/opt/lane-disks"
 if [ "$(id -u)" -ne 0 ]; then
     echo "install.sh: necesita root." >&2; exit 1

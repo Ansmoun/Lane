@@ -14,7 +14,7 @@ if [ -n "${SUDO_USER:-}" ]; then
 else
     REAL_HOME="$HOME"
 fi
-SRC="${REAL_HOME}/proyectos/lane-files"
+SRC="${LANE_MODULE_DIR:-${REAL_HOME}/proyectos/lane-files}"
 DST="/opt/lane-files"
 if [ "$(id -u)" -ne 0 ]; then echo "necesita root"; exit 1; fi
 if [ ! -f "$SRC/app.lua" ]; then echo "falta $SRC/app.lua"; exit 1; fi

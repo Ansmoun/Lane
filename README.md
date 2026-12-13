@@ -110,8 +110,8 @@ LaneTK en este orden: `$LANETK_DIR`, `~/proyectos/lanetk`, o
 - **pactl** o **wpctl** para el sampler de volumen.
 - **xrandr** y **xdpyinfo** (espera de display en el autostart).
 - **socat** o **nc** para `tools/lane-events`.
-- **lane-bar** instalado en `/opt/lane-bar` (o clonado en
-  `~/proyectos/lane-bar`) para tener barra y launcher.
+- **módulos** instalados en `/opt/lane-*` (los instala el propio
+  instalador; viven en `modules/` de este repo).
 - **bspwm** o cualquier otro WM (no obligatorio).
 
 ---
@@ -126,8 +126,8 @@ con LaneTK en `/opt/`:
 
 El instalador de LANE copia el repo a `/opt/lane/`, instala el
 `.desktop` en `/usr/share/xsessions/` y, salvo que se pase
-`--no-satellites`, instala los proyectos satélite clonados en
-`~/proyectos/`.
+`--no-modules`, instala los módulos del monorepo (`modules/`) en
+`/opt/lane-*`.
 
 ---
 
@@ -219,5 +219,6 @@ mantienen paneles on-demand (lo usan screenshot y logout).
 - **Lefty**: <https://github.com/Ansmoun/Lefty>
   El greeter (pantalla de login). Es el punto de entrada típico a
   LANE en una sesión completa.
-- **lane-bar**: <https://github.com/Ansmoun/lane-bar>
-  Barra superior y launcher.
+- **Módulos** (`lane-bar`, `lane-files`, `lane-sysmon`, `laneter`, …):
+  viven en `modules/` de este mismo repo (monorepo desde 2026-12-13;
+  los repos satélite fueron eliminados).
