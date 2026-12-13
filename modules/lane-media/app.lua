@@ -82,7 +82,7 @@ local app = App.new {
         player:play_current()
 
         if duration_ms then
-            srv:add_timeout(duration_ms, function() app.srv:stop() end)
+            srv:add_timeout(duration_ms, function() srv:stop() end)
         end
 
         return {

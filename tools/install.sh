@@ -193,7 +193,7 @@ if [ -n "${LANE_DST:-}" ]; then
 elif [ "$INSTALL_SATS" -eq 1 ]; then
     echo "==> Instalando módulos del monorepo"
     SATS="lane-bar lane-launcher lane-files lane-sysmon lane-network \
-          lane-disks lane-procs lane-search lane-battery lane-notify lane-tray lane-imageview laneter"
+          lane-disks lane-procs lane-search lane-battery lane-notify lane-tray lane-imageview lane-media laneter"
     for s in $SATS; do
         mod_dir="$SRC/modules/$s"
         mod_inst="$mod_dir/tools/install.sh"
