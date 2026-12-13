@@ -58,11 +58,11 @@ if headless then
         log_event(("ACTION id=%d key=%s"):format(id, tostring(key)))
     end)
 
-    local deadline = duration_ms and (os.clock() + duration_ms / 1000)
-        or (os.clock() + 30)
-    while os.clock() < deadline do
+    local deadline = duration_ms and (service.monotonic_now() + duration_ms / 1000)
+        or (service.monotonic_now() + 30)
+    while service.monotonic_now() < deadline do
         conn:dispatch()
-        svc:tick(os.clock())
+        svc:tick(service.monotonic_now())
     end
     conn:close()
     log_event(("SUMMARY notify=%d closed=%d action=%d")
@@ -73,6 +73,7 @@ end
 -- ── modo escritorio: burbujas con LaneTK ────────────────────────
 local Server = require("lib.server")
 local theme  = require("lib.theme")
+local log    = require("lib.log")
 local bubble = require("src.notify.bubble")
 
 local srv = Server.new({ exit_on_empty = false })
@@ -113,7 +114,7 @@ end)
 
 -- Expiración: un timer de 250 ms es más que suficiente (spec XDG).
 srv:add_timer(250, function()
-    svc:tick(os.clock())
+    svc:tick(service.monotonic_now())
 end)
 
 log.info("lane-notify", "daemon listo (%s)", tostring(conn.unique_name))
