@@ -24,6 +24,28 @@ notify-send -t 3000 -a Prueba "Hola" "Cuerpo de la notificación"
 notify-send -t 0 "Persistente" "se cierra con CloseNotification"
 ```
 
+## Configuración
+
+El daemon lee `session.notifications` de la config compartida
+(`lib.config`) con fallbacks si las claves aún no existen:
+
+| Clave | Default | Significado |
+|---|---|---|
+| `session.notifications.default_timeout` | 5000 | ms si el cliente manda `-1` |
+| `session.notifications.width` | 340 | ancho de burbuja (px) |
+| `session.notifications.margin` | 12 | margen al borde (px) |
+| `session.notifications.gap` | 8 | separación entre burbujas (px) |
+| `session.notifications.max_visible` | 4 | burbujas simultáneas (expulsa la más antigua) |
+
+```sh
+~/.config/lane/desktop.lua:
+return {
+  session = {
+    notifications = { max_visible = 2, default_timeout = 3000 },
+  },
+}
+```
+
 ## Arquitectura
 
 - `src/notify/dbus.lua` — cliente D-Bus puro-Lua: SASL EXTERNAL,
