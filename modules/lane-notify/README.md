@@ -24,6 +24,19 @@ notify-send -t 3000 -a Prueba "Hola" "Cuerpo de la notificación"
 notify-send -t 0 "Persistente" "se cierra con CloseNotification"
 ```
 
+## Acciones
+
+Las notificaciones con acciones (`notify-send -A` o el par `actions`
+del spec) muestran hasta **3 botones** al pie de la burbuja. Clic en
+un botón emite `ActionInvoked (us)` con su clave y cierra la burbuja
+(reason 2, dismissed). Si la notificación trae la acción `default`,
+el clic en el cuerpo la invoca (spec XDG); sin `default`, el clic en
+el cuerpo es dismiss.
+
+```sh
+notify-send "Descarga" "¿Abrir la carpeta?" -A "open=Abrir" -A "dismiss=Ignorar"
+```
+
 ## Configuración
 
 El daemon lee `session.notifications` de la config compartida
