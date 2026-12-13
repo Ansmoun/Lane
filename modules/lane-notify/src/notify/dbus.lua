@@ -625,8 +625,12 @@ function M.connect(path)
     }, Connection)
 
     -- Pasar a no bloqueante para el loop del daemon/cliente.
-    local fl = ffi.C.fcntl(fd, F_GETFL)
-    ffi.C.fcntl(fd, F_SETFL, bit.bor(fl, O_NONBLOCK))
+    -- OJO: en varargs de FFI hay que pasar valores enteros con cast
+    -- explicito; un Lua number suelto llega como double y fcntl falla
+    -- en silencio (bug vivido 2026-12-13).
+    local fl = ffi.C.fcntl(fd, ffi.cast("int", F_GETFL))
+    ffi.C.fcntl(fd, ffi.cast("int", F_SETFL),
+        ffi.cast("int", bit.bor(fl, O_NONBLOCK)))
 
     -- Hello obligatorio antes de cualquier otra cosa.
     local hello_ok, herr = pcall(function()

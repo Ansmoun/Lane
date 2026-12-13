@@ -1,15 +1,17 @@
 #!/bin/sh
 cd "$(dirname "$0")"
 APP="$(pwd)"
+TK=""
 if [ -n "$LANETK_DIR" ] && [ -d "$LANETK_DIR/src/lib" ]; then
     TK="$LANETK_DIR"
-elif [ -d "$(dirname "$APP")/../.." ] && [ -d "$(dirname "$APP")/../../src/lib" ]; then
-    TK="$(cd "$(dirname "$APP")/../.." && pwd)"
+elif [ -d "$APP/../../src/lib" ]; then
+    TK="$(cd "$APP/../.." && pwd)/src/lib"
 elif [ -d "/opt/lanetk/src/lib" ]; then
     TK="/opt/lanetk"
-else
-    echo "run: no se encuentra LaneTK (usa LANETK_DIR)" >&2
-    exit 1
 fi
-export LUA_PATH="$APP/?.lua;$APP/?/init.lua;$APP/src/?.lua;$APP/src/?/init.lua;$TK/?.lua;$TK/src/?.lua;$TK/src/?/init.lua;;"
+LUA_PATH="$APP/?.lua;$APP/?/init.lua;$APP/src/?.lua;$APP/src/?/init.lua;;"
+if [ -n "$TK" ]; then
+    LUA_PATH="$TK/?.lua;$TK/src/?.lua;$TK/src/?/init.lua;$LUA_PATH"
+fi
+export LUA_PATH
 exec luajit "$@"
