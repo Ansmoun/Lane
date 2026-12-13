@@ -28,6 +28,12 @@ COORD acuerde el de B3 (issue `coord-` #9 de Central-).
 
 ```sh
 LANETK_DIR=<árbol lanetk> LANE_MEDIA_DIR=../lane-media ./run tests/spec_library.lua
+LANETK_DIR=<árbol lanetk> LANE_MEDIA_DIR=../lane-media ./run tests/spec_keys.lua
+```
+
+`spec_keys.lua` verifica el contrato de teclado de `tab.lua`
+(Return/space/n/p/Left/Right → load+play/toggle/next/prev/seek)
+con stubs de widgets y player: puro, sin X ni audio.
 ```
 
 Instalación (requiere lane-media instalado en /opt/lane-media):
