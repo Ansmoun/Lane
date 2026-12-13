@@ -56,6 +56,16 @@ Los estilos de separador disponibles son `arrow`, `dock`, `gap`,
 (`src/bar/styles/`). Además hay temas completos de barra en `themes/`
 (`dock`, `kde`, `win10`, `islands`, `arrow`, `underline`, `compact`).
 
+### Widgets disponibles
+
+Telemetría: `cpu`, `mem`, `gpu`, `temp`, `net`, `bat`, `bright`, `vol`
+(con popup slider y mute; `bright` y `vol` responden a la rueda).
+Sesión: `clock` (popup de calendario), `prompt`, `start`. Ventanas:
+`tasklist` (iconos, activo expande). Escritorios: `workspaces` —
+píldoras EWMH clicables (`_NET_CURRENT_DESKTOP` 0-based, sync por
+suscripción a `_NET_CURRENT_DESKTOP`/`_NET_NUMBER_OF_DESKTOPS`/
+`_NET_DESKTOP_NAMES`); sin WM EWMH colapsa a cero y no estorba.
+
 ### Widgets desde config (B5)
 
 Cualquier lado puede redefinirse desde `~/.config/lane/desktop.lua`
