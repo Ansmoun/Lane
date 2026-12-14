@@ -75,6 +75,12 @@ echo "PROJECT=$PROJECT"
 echo "DISPLAY=$DISPLAY"
 echo "DBUS=$DBUS_SESSION_BUS_ADDRESS"
 
+# Elegir el WM tambien en la ruta live. La llamada solo existia en el
+# dry-run (incidente 2026-12-14): la sesion real moria con WM vacio
+# justo despues del autostart.
+WM=$(elegir_wm)
+echo "WM elegido: $WM"
+
 # Limpieza de huerfanos (heredado de .xinitrc)
 pkill -9 -x terminology 2>/dev/null
 pkill -9 -x scrcpy 2>/dev/null
