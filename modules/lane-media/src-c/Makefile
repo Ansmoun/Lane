@@ -1,7 +1,7 @@
 CC ?= cc
 
 LANETK_C_DIR ?= ../../../LaneTK/src-c
-VIDEO_C_DIR ?= ../lane-video/src-c
+VIDEO_C_DIR ?= ../../lane-video/src-c
 
 SRC := $(VIDEO_C_DIR)/lib/player.c
 TK_SRC := $(LANETK_C_DIR)/lib/log.c $(LANETK_C_DIR)/lib/loop.c \
