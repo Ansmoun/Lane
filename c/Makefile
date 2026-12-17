@@ -20,7 +20,7 @@ SAN := -fsanitize=address,undefined
 INC := -Iinclude -I$(LANETK_C_DIR)/include
 LDLIBS := $(PANGO_LIBS)
 
-BINS := build/test_conf build/test_sampler build/test_supervise build/laned build/lane-gen
+BINS := build/test_conf build/test_sampler build/test_supervise build/laned build/lane-gen build/soak
 
 all: $(BINS)
 
@@ -40,6 +40,10 @@ build/laned: tools/laned_main.c lib/toml.c lib/conf.c lib/supervise.c lib/laned.
 	@mkdir -p build
 	$(CC) $(CFLAGS) $(SAN) $(PANGO_CFLAGS) $(INC) $< lib/toml.c lib/conf.c lib/supervise.c lib/laned.c $(TK_SRC) $(LDLIBS) -o $@
 
+build/soak: tools/soak.c lib/supervise.c $(LANETK_C_DIR)/lib/log.c
+	@mkdir -p build
+	$(CC) $(CFLAGS) $(SAN) $(INC) $< lib/supervise.c $(LANETK_C_DIR)/lib/log.c -o $@
+
 build/lane-gen: tools/lane_gen_main.c lib/toml.c lib/conf.c lib/gen.c $(TK_SRC)
 	@mkdir -p build
 	$(CC) $(CFLAGS) $(SAN) $(PANGO_CFLAGS) $(INC) $< lib/toml.c lib/conf.c lib/gen.c $(TK_SRC) $(LDLIBS) -o $@
@@ -48,6 +52,7 @@ test: all
 	./build/test_conf
 	./build/test_sampler
 	./build/test_supervise
+	./build/soak 3000
 	@printf '[palette]\nbg = "#101216"\nfg = "#dddddd"\naccent = "#6aa84f"\nfont = "DejaVu Sans 10"\n\n[session]\nwm = "bspwm"\n' > /tmp/lane-smoke.toml
 	./build/lane-gen /tmp/lane-smoke.toml tint2 | head -3
 	./build/lane-gen /tmp/lane-smoke.toml rofi | head -3

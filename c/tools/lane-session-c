@@ -1,0 +1,24 @@
+#!/bin/sh
+# LANE-C — sesión del port C (Void Linux, sin systemd).
+#
+# Etapa 1 del cutover: sesión C autónoma con adoptados (tint2, dunst,
+# sxhkd, feh, picom) y módulos C propios (laneter, lane-edit, ...).
+# Sin WM de ventanas aún (etapa 2 del cutover, decisión del admin);
+# rollback: elegir LANE-LUA en el login manager.
+
+export PATH="/opt/lane/bin:/opt/laneter/bin:/opt/lane-edit/bin:/opt/lane-imageview/bin:/opt/lane-video/bin:/opt/lane-media/bin:/opt/lane-music/bin:$PATH"
+
+CONF="/etc/lane/lane.toml"
+[ -f "$CONF" ] || CONF="$HOME/.config/lane/lane.toml"
+GEN_DIR="$HOME/.config/lane"
+mkdir -p "$GEN_DIR"
+
+/opt/lane/bin/lane-gen "$CONF" all "$GEN_DIR" >/tmp/lane-gen.log 2>&1 &
+
+feh --bg-fill "${LANE_WALLPAPER:-/usr/share/void-artworks/void-background.png}" 2>/dev/null &
+picom -b 2>/dev/null
+dunst -conf "$GEN_DIR/dunstrc" 2>/dev/null &
+tint2 -c "$GEN_DIR/tint2rc" 2>/dev/null &
+sxhkd -c "/etc/lane/sxhkdrc" 2>/dev/null || sxhkd 2>/dev/null &
+
+exec /opt/lane/bin/laned "$CONF"

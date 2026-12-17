@@ -1,0 +1,36 @@
+# lane.toml — configuración única de LANE (requisito rey).
+# lane-gen la propaga a tint2, rofi, dunst y XFE; lane-control la edita.
+
+[palette]
+bg = "#0a0c10"
+fg = "#e6e6e6"
+accent = "#6b9ede"
+font = "Noto Sans 11"
+font_mono = "Noto Sans Mono 11"
+
+[bar]
+position = "bottom"
+height = 28
+
+[launcher]
+width = 600
+height = 500
+columns = 1
+
+[notify]
+timeout = 5000
+
+[[modules]]
+name = "bar"
+cmd = "tint2 -c \"$HOME/.config/lane/tint2rc\""
+respawn = true
+
+[[modules]]
+name = "notify"
+cmd = "dunst -conf \"$HOME/.config/lane/dunstrc\""
+respawn = true
+
+[[modules]]
+name = "laneter"
+cmd = "/opt/laneter/bin/laneter -geometry=800x480"
+respawn = true

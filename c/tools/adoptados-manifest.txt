@@ -1,0 +1,15 @@
+# Manifest pinned de adoptados — LANE-C (Void Linux)
+# Formato: paquete|descripción
+# Condición del admin: sin toolkits ajenos (todos dibujan Cairo directo
+# o XCB puro; nada GTK/Qt).
+tint2|barra (sustituye lane-bar + lane-tray; Cairo directo)
+rofi|launcher (sustituye lane-launcher; XCB directo)
+dunst|notificaciones (sustituye lane-notify; Cairo directo)
+xfe|gestor de archivos (decisión del admin; X11 directo, sin GTK)
+maim|captura de pantalla (sustituye lane-screenshot; XCB directo)
+slop|selección de región para captura
+sxhkd|atajos de teclado (XCB directo)
+feh|wallpaper (IMLib2, sin GTK)
+picom|compositor (XCB directo)
+ffmpeg|decodificación para lane-media/video/music
+libvterm|emulación de terminal para laneter

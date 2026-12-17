@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=LANE-C
+Comment=Layered Agentic Native Environment (port C)
+Exec=@LANE_SESSION_C@
+Type=Application
+DesktopNames=LANE
