@@ -351,3 +351,45 @@ long lane_toml_val_int(const lane_toml *t, const char *table, int i)
     if (!tb || i < 0 || i >= tb->n) return 0;
     return tb->vals[i].i;
 }
+
+static lane_toml_table *lane_toml_table_find(lane_toml *t, const char *name,
+                                             int create)
+{
+    for (int i = 0; i < t->n; i++)
+        if (!strcmp(t->tables[i].name, name)) return &t->tables[i];
+    if (!create) return NULL;
+    int idx = t->n;
+    if (!lane_toml_table_new(t, name)) return NULL;
+    return &t->tables[idx];
+}
+
+int lane_toml_set_str(lane_toml *t, const char *table, const char *key,
+                      const char *val)
+{
+    if (!t || !table || !key || !val) return -1;
+    lane_toml_table *tb = lane_toml_table_find(t, table, 1);
+    if (!tb) return -1;
+    lane_toml_val *v = lane_toml_val_new(tb, key);
+    if (!v) return -1;
+    char *ns = strdup(val);
+    if (!ns) return -1;
+    free(v->s);
+    v->s = ns;
+    v->type = LTV_STR;
+    return 0;
+}
+
+int lane_toml_set_int(lane_toml *t, const char *table, const char *key,
+                      long val)
+{
+    if (!t || !table || !key) return -1;
+    lane_toml_table *tb = lane_toml_table_find(t, table, 1);
+    if (!tb) return -1;
+    lane_toml_val *v = lane_toml_val_new(tb, key);
+    if (!v) return -1;
+    free(v->s);
+    v->s = NULL;
+    v->i = val;
+    v->type = LTV_INT;
+    return 0;
+}

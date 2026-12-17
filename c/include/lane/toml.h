@@ -20,6 +20,10 @@ int lane_toml_arr_bool(const lane_toml *t, const char *name, int idx, const char
 #define LANE_TOML_INT  1
 #define LANE_TOML_BOOL 2
 
+int lane_toml_set_str(lane_toml *t, const char *table, const char *key,
+                      const char *val);
+int lane_toml_set_int(lane_toml *t, const char *table, const char *key,
+                      long val);
 int lane_toml_table_count(const lane_toml *t);
 const char *lane_toml_table_name(const lane_toml *t, int i);
 int lane_toml_val_count(const lane_toml *t, const char *table);

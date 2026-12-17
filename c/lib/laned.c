@@ -13,6 +13,7 @@
 
 static volatile sig_atomic_t g_stop = 0;
 static volatile sig_atomic_t g_sigchld = 0;
+static volatile sig_atomic_t g_reload = 0;
 
 static void on_term(int sig)
 {
@@ -26,6 +27,57 @@ static void on_chld(int sig)
     g_sigchld = 1;
 }
 
+static void on_hup(int sig)
+{
+    (void)sig;
+    g_reload = 1;
+}
+
+int laned_apply_conf(lane_supervisor *sv, lane_conf *cf)
+{
+    if (!sv || !cf) return -1;
+    int changes = 0;
+
+    for (int i = 0; i < lane_conf_module_count(cf); i++) {
+        const char *name = lane_conf_module_name(cf, i);
+        const char *cmd = lane_conf_module_cmd(cf, i);
+        if (!name || !*name || !cmd || !*cmd) continue;
+        int cur = lane_supervisor_alive(sv, name);
+        if (cur < 0) {
+            if (lane_supervisor_add(sv, name, cmd,
+                                    lane_conf_module_respawn(cf, i)) == 0 &&
+                lane_supervisor_start_one(sv, name) == 0) {
+                LANE_LOGI("laned", "reload: módulo %s agregado", name);
+                changes++;
+            }
+            continue;
+        }
+        int r = lane_supervisor_set_cmd(sv, name, cmd,
+                                        lane_conf_module_respawn(cf, i));
+        if (r > 0) {
+            LANE_LOGI("laned", "reload: módulo %s reiniciado (cmd nuevo)", name);
+            changes++;
+        }
+    }
+
+    for (int i = lane_supervisor_count(sv) - 1; i >= 0; i--) {
+        const char *name = lane_supervisor_name(sv, i);
+        if (!name || !*name) continue;
+        int found = 0;
+        for (int j = 0; j < lane_conf_module_count(cf); j++) {
+            const char *mname = lane_conf_module_name(cf, j);
+            if (mname && !strcmp(mname, name)) { found = 1; break; }
+        }
+        if (!found) {
+            LANE_LOGI("laned", "reload: módulo %s quitado", name);
+            lane_supervisor_remove(sv, name);
+            changes++;
+        }
+    }
+
+    return changes;
+}
+
 int laned_run(const char *conf_path, int volatile *stop)
 {
     lane_conf cf;
@@ -37,7 +89,7 @@ int laned_run(const char *conf_path, int volatile *stop)
     signal(SIGTERM, on_term);
     signal(SIGINT, on_term);
     signal(SIGCHLD, on_chld);
-    signal(SIGHUP, SIG_IGN);
+    signal(SIGHUP, on_hup);
 
     lane_supervisor *sv = lane_supervisor_new();
     if (!sv) return 1;
@@ -64,6 +116,17 @@ int laned_run(const char *conf_path, int volatile *stop)
     while (!g_stop && !(stop && *stop)) {
         lane_supervisor_reap(sv, -1);
         lane_supervisor_due(sv, -1);
+        if (g_reload) {
+            g_reload = 0;
+            lane_conf ncf;
+            if (lane_conf_load(&ncf, conf_path) == 0) {
+                int ch = laned_apply_conf(sv, &ncf);
+                lane_conf_free(&ncf);
+                LANE_LOGI("laned", "reload: %d cambios aplicados", ch);
+            } else {
+                LANE_LOGE("laned", "reload: config inválida, sigo con la actual");
+            }
+        }
         struct timespec ts = { 0, 200 * 1000 * 1000 };
         nanosleep(&ts, NULL);
     }

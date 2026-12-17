@@ -13,3 +13,6 @@ feh|wallpaper (IMLib2, sin GTK)
 picom|compositor (XCB directo)
 ffmpeg|decodificación para lane-media/video/music
 libvterm|emulación de terminal para laneter
+icewm|WM candidato (opcional, se elige en lane-control)
+bspwm|WM candidato opcional (tiling)
+openbox|WM candidato opcional (stacking)

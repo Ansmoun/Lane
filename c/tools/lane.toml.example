@@ -20,6 +20,13 @@ columns = 1
 [notify]
 timeout = 5000
 
+# El WM es un módulo más: lane-control lo cambia en caliente (SIGHUP a
+# laned reinicia solo este módulo). "ninguno" = sin WM (bar/launcher igual).
+[[modules]]
+name = "wm"
+cmd = "icewm"
+respawn = true
+
 [[modules]]
 name = "bar"
 cmd = "tint2 -c \"$HOME/.config/lane/tint2rc\""

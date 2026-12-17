@@ -33,12 +33,12 @@ jobs:
       - name: build (0 warnings, -Werror -fanalyzer)
         run: |
           make -C c clean all LANETK_C_DIR=$GITHUB_WORKSPACE/LaneTK/src-c
-          for mod in laneter lane-edit lane-imageview lane-video lane-media lane-music; do
+          for mod in laneter lane-edit lane-imageview lane-video lane-media lane-music lane-control; do
             make -C modules/$mod/src-c clean all LANETK_C_DIR=$GITHUB_WORKSPACE/LaneTK/src-c
           done
       - name: suite (ASan+UBSan)
         run: |
           make -C c test LANETK_C_DIR=$GITHUB_WORKSPACE/LaneTK/src-c
-          for mod in laneter lane-edit lane-imageview lane-video lane-media lane-music; do
+          for mod in laneter lane-edit lane-imageview lane-video lane-media lane-music lane-control; do
             make -C modules/$mod/src-c test LANETK_C_DIR=$GITHUB_WORKSPACE/LaneTK/src-c
           done

@@ -165,3 +165,71 @@ int lane_supervisor_count_alive(const lane_supervisor *s)
         if (s->m[i].running) alive++;
     return alive;
 }
+
+int lane_supervisor_set_cmd(lane_supervisor *s, const char *name,
+                            const char *cmd, int respawn)
+{
+    if (!s || !name || !cmd || !*cmd) return -1;
+    for (int i = 0; i < s->n; i++) {
+        lane_module *m = &s->m[i];
+        if (strcmp(m->name, name) != 0) continue;
+        if (strcmp(m->cmd, cmd) == 0) {
+            m->respawn = respawn;
+            return 0;
+        }
+        char *nc = strdup(cmd);
+        if (!nc) return -1;
+        if (m->running && m->pid > 0) kill(m->pid, SIGTERM);
+        m->running = 0;
+        m->respawn = respawn;
+        m->backoff_ms = LANE_BACKOFF_BASE;
+        m->next_restart_ms = 0;
+        free(m->cmd);
+        m->cmd = nc;
+        lane_module_spawn(m);
+        return 1;
+    }
+    return -1;
+}
+
+int lane_supervisor_remove(lane_supervisor *s, const char *name)
+{
+    if (!s || !name) return -1;
+    for (int i = 0; i < s->n; i++) {
+        lane_module *m = &s->m[i];
+        if (strcmp(m->name, name) != 0) continue;
+        if (m->running && m->pid > 0) kill(m->pid, SIGTERM);
+        m->running = 0;
+        m->respawn = 0;
+        return 0;
+    }
+    return -1;
+}
+
+pid_t lane_supervisor_pid(const lane_supervisor *s, const char *name)
+{
+    if (!s || !name) return -1;
+    for (int i = 0; i < s->n; i++)
+        if (!strcmp(s->m[i].name, name)) return s->m[i].pid;
+    return -1;
+}
+
+int lane_supervisor_start_one(lane_supervisor *s, const char *name)
+{
+    if (!s || !name) return -1;
+    for (int i = 0; i < s->n; i++)
+        if (!strcmp(s->m[i].name, name))
+            return s->m[i].running ? 0 : lane_module_spawn(&s->m[i]);
+    return -1;
+}
+
+int lane_supervisor_count(const lane_supervisor *s)
+{
+    return s ? s->n : 0;
+}
+
+const char *lane_supervisor_name(const lane_supervisor *s, int i)
+{
+    if (!s || i < 0 || i >= s->n) return NULL;
+    return s->m[i].name;
+}

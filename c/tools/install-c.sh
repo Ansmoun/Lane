@@ -31,7 +31,8 @@ SESSIONS=/usr/share/xsessions
 
 BUILD_DIRS="c modules/laneter/src-c modules/lane-edit/src-c \
 modules/lane-imageview/src-c modules/lane-video/src-c \
-modules/lane-media/src-c modules/lane-music/src-c"
+modules/lane-media/src-c modules/lane-music/src-c \
+modules/lane-control/src-c"
 
 DEPS="cc make pkg-config"
 DEPS_PKGS="base-devel"
@@ -100,9 +101,10 @@ sudo install -m 755 "$LANE_ROOT/modules/laneter/src-c/build/laneter" \
     sudo install -m 755 "$LANE_ROOT/modules/laneter/src-c/build/laneter" \
         /opt/laneter/bin/laneter
 }
-ok "laned, lane-gen, laneter"
+ok "laned, lane-gen, laneter, lane-control"
 
-for mod in lane-edit lane-imageview lane-video lane-media lane-music; do
+for mod in lane-edit lane-imageview lane-video lane-media lane-music \
+    lane-control; do
     sudo mkdir -p "/opt/$mod/bin"
     sudo install -m 755 "$LANE_ROOT/modules/$mod/src-c/build/$mod" \
         "/opt/$mod/bin/$mod"

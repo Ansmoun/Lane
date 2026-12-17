@@ -77,6 +77,39 @@ int lane_conf_module_respawn(const lane_conf *cf, int i)
     return lane_toml_arr_bool(cf->t, "modules", i, "respawn", 1);
 }
 
+int lane_conf_set_module_cmd(lane_conf *cf, int idx, const char *cmd)
+{
+    if (!cf || !cf->t || idx < 0) return -1;
+    char tb[32];
+    snprintf(tb, sizeof tb, "modules.%d", idx);
+    return lane_toml_set_str(cf->t, tb, "cmd", cmd ? cmd : "");
+}
+
+int lane_conf_add_module(lane_conf *cf, const char *name, const char *cmd,
+                         int respawn)
+{
+    if (!cf || !cf->t || !name || !*name || !cmd || !*cmd) return -1;
+    char tb[32];
+    snprintf(tb, sizeof tb, "modules.%d", lane_toml_arr_count(cf->t, "modules"));
+    if (lane_toml_set_str(cf->t, tb, "name", name) != 0) return -1;
+    if (lane_toml_set_str(cf->t, tb, "cmd", cmd) != 0) return -1;
+    return lane_toml_set_int(cf->t, tb, "respawn", respawn ? 1 : 0);
+}
+
+int lane_conf_set_str(lane_conf *cf, const char *table, const char *key,
+                      const char *val)
+{
+    if (!cf || !cf->t) return -1;
+    return lane_toml_set_str(cf->t, table, key, val);
+}
+
+int lane_conf_set_int(lane_conf *cf, const char *table, const char *key,
+                      long val)
+{
+    if (!cf || !cf->t) return -1;
+    return lane_toml_set_int(cf->t, table, key, val);
+}
+
 int lane_conf_write_text(const lane_conf *cf, lane_strbuf *out)
 {
     if (!cf || !cf->t || !out) return -1;
