@@ -9,6 +9,8 @@ struct lane_term {
     int cols, rows;
     VTermScreenCell *cells;
     int damage_rows;
+    int cur_row, cur_col;
+    int cur_visible;
 };
 
 static int lane_term_on_damage(VTermRect rect, void *user)
@@ -20,10 +22,11 @@ static int lane_term_on_damage(VTermRect rect, void *user)
 
 static int lane_term_on_movecursor(VTermPos pos, VTermPos oldpos, int visible, void *user)
 {
-    (void)pos;
+    lane_term *t = user;
     (void)oldpos;
-    (void)visible;
-    (void)user;
+    t->cur_row = pos.row;
+    t->cur_col = pos.col;
+    t->cur_visible = visible;
     return 0;
 }
 
@@ -162,4 +165,41 @@ int lane_term_screen_cols(lane_term *t)
 int lane_term_damage_rows(lane_term *t)
 {
     return t->damage_rows;
+}
+
+void lane_term_clear_damage(lane_term *t)
+{
+    t->damage_rows = 0;
+}
+
+int lane_term_screen_row_text(lane_term *t, int row, char *out, size_t cap)
+{
+    if (row < 0 || row >= t->rows) return -1;
+    size_t o = 0;
+    int last_nonspace = -1;
+    for (int c = 0; c < t->cols; c++) {
+        char cell[16];
+        int n = lane_term_screen_cell_text(t, row, c, cell, sizeof cell);
+        if (n <= 0) {
+            if (o + 1 < cap) out[o++] = ' ';
+            continue;
+        }
+        memcpy(out + o, cell, (size_t)n);
+        o += (size_t)n;
+        if (!(n == 1 && cell[0] == ' ')) last_nonspace = (int)o;
+    }
+    if (last_nonspace >= 0) o = (size_t)last_nonspace;
+    out[o] = '\0';
+    return (int)o;
+}
+
+void lane_term_cursor(lane_term *t, int *row, int *col)
+{
+    if (row) *row = t->cur_row;
+    if (col) *col = t->cur_col;
+}
+
+int lane_term_cursor_visible(lane_term *t)
+{
+    return t->cur_visible;
 }

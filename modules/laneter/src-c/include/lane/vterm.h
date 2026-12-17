@@ -16,5 +16,9 @@ int lane_term_screen_cell_text(lane_term *t, int row, int col, char *out, size_t
 int lane_term_screen_rows(lane_term *t);
 int lane_term_screen_cols(lane_term *t);
 int lane_term_damage_rows(lane_term *t);
+void lane_term_clear_damage(lane_term *t);
+int lane_term_screen_row_text(lane_term *t, int row, char *out, size_t cap);
+void lane_term_cursor(lane_term *t, int *row, int *col);
+int lane_term_cursor_visible(lane_term *t);
 
 #endif
