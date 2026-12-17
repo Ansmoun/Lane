@@ -120,4 +120,72 @@ function M.path()
     return PATH
 end
 
+-- Hot-reload (paridad con lib.config de LaneTK): dispara los
+-- callbacks registrados cuando cambia ~/.config/laneter/config.lua.
+-- inotify sobre el DIRECTORIO (no el archivo: un rename reemplaza el
+-- inode y un watch del archivo quedaría sordo). Sin inotify,
+-- sondeo de 200 ms. El contenido se invalida por hash, no por mtime:
+-- es lo único que distingue un cambio real de una escritura inocua.
+local _watch_cbs    = {}
+local _watch_handle = nil
+local _watch_timer  = nil
+local _last_hash    = nil
+
+local function _content_hash()
+    local f = io.open(PATH, "rb")
+    if not f then return nil end
+    local data = f:read("*a")
+    f:close()
+    local h = 5381
+    for i = 1, #data do
+        h = (h * 33 + data:byte(i)) % 2147483647
+    end
+    return h
+end
+
+function M._watch_changed()
+    local h = _content_hash()
+    if h == _last_hash then return end
+    _last_hash = h
+    _cache = nil
+    for _, c in ipairs(_watch_cbs) do
+        pcall(c)
+    end
+end
+
+function M.watch(srv, cb)
+    if type(cb) ~= "function" then return end
+    _watch_cbs[#_watch_cbs + 1] = cb
+    if _watch_handle or _watch_timer then return end
+    _last_hash = _content_hash()
+
+    local ok, INotify = pcall(require, "lib.inotify")
+    local handle
+    if ok and INotify and INotify.watch then
+        local bit = require("bit")
+        handle = INotify.watch {
+            srv  = srv,
+            path = DIR,
+            mask = bit.bor(INotify.MASK.CLOSE_WRITE, INotify.MASK.MOVED_TO,
+                           INotify.MASK.CREATE, INotify.MASK.MODIFY),
+            callback = function(name)
+                if name == nil or name == "config.lua" then
+                    M._watch_changed()
+                end
+            end,
+        }
+    end
+    if handle then
+        _watch_handle = handle
+    else
+        _watch_timer = srv:add_timer(200, M._watch_changed)
+    end
+end
+
+function M.unwatch()
+    if _watch_handle then _watch_handle:close() _watch_handle = nil end
+    if _watch_timer then _watch_timer:cancel() _watch_timer = nil end
+    _watch_cbs = {}
+end
+
 return M
