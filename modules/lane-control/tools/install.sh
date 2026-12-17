@@ -78,3 +78,15 @@ echo
 echo "==> Instalación completa."
 echo "    lane-control en $DST"
 echo "    Demo: $DST/run app.lua <directorio> [--duration-ms=N]"
+
+# --- .desktop para el launcher (lib.data.launcher escanea los
+# directorios XDG estándar). Solo en instalación real; en modo de
+# prueba (LANE_MODULE_DST) no se toca el sistema.
+if [ -z "${LANE_MODULE_DST:-}" ] && [ -f "$DST/tools/lane-control.desktop" ]; then
+    APPS_DIR="/usr/share/applications"
+    mkdir -p "$APPS_DIR"
+    sed "s|/opt/lane-control|$DST|g" "$DST/tools/lane-control.desktop" \
+        > "$APPS_DIR/lane-control.desktop"
+    chmod 0644 "$APPS_DIR/lane-control.desktop"
+    echo "    .desktop en $APPS_DIR/lane-control.desktop"
+fi

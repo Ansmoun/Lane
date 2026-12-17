@@ -20,4 +20,12 @@ return {
     { name = "events",
       cmd  = "./run apps/events.lua",
       wait_x = true, delay = 100 },
+
+    -- Daemon de notificaciones XDG. Con el service D-Bus instalado
+    -- (modules/lane-notify/tools/) también habría activación on-demand,
+    -- pero arrancarlo acá garantiza que el nombre org.freedesktop.
+    -- Notifications lo tenga este daemon y no un spawn tardío.
+    { name = "notify",
+      cmd  = "/opt/lane-notify/run /opt/lane-notify/notifyd.lua",
+      wait_x = true, delay = 200 },
 }

@@ -194,12 +194,19 @@ elif [ "$INSTALL_SATS" -eq 1 ]; then
     echo "==> Instalando módulos del monorepo"
     SATS="lane-bar lane-launcher lane-files lane-sysmon lane-network \
           lane-disks lane-procs lane-search lane-battery lane-notify lane-tray lane-imageview lane-media lane-music lane-video lane-edit lane-control laneter"
+    FAILED=""
     for s in $SATS; do
         mod_dir="$SRC/modules/$s"
         mod_inst="$mod_dir/tools/install.sh"
         if [ -f "$mod_inst" ]; then
             echo "--- $s ---"
-            LANE_MODULE_DIR="$mod_dir" "$mod_inst" -y 2>&1 | tail -3
+            if MOD_OUT=$(LANE_MODULE_DIR="$mod_dir" "$mod_inst" -y 2>&1); then
+                printf '%s\n' "$MOD_OUT" | tail -2
+            else
+                echo "$MOD_OUT"
+                echo "==> FALLO instalando $s (salida completa arriba)" >&2
+                FAILED="$FAILED $s"
+            fi
         elif [ -d "$mod_dir" ]; then
             echo "--- $s --- (sin install.sh, omitido)"
         else
@@ -207,6 +214,12 @@ elif [ "$INSTALL_SATS" -eq 1 ]; then
         fi
         echo
     done
+    if [ -n "$FAILED" ]; then
+        echo "==> ERROR: módulos que NO se instalaron:$FAILED" >&2
+        echo "    La sesión arrancará incompleta. Revisá la salida de cada" >&2
+        echo "    módulo arriba y volvé a correr el instalador." >&2
+        exit 1
+    fi
 else
     echo "==> Módulos omitidos (--no-modules)"
 fi
@@ -214,5 +227,9 @@ fi
 echo
 echo "==> Instalación completa."
 echo "    LANE en $DST"
-echo "    .desktop en $DESKTOP_DST"
+if [ -f "${DESKTOP_DST:-}" ]; then
+    echo "    .desktop en $DESKTOP_DST"
+else
+    echo "    .desktop de sesión: no se instaló (modo prueba o plantilla ausente)"
+fi
 echo "    Módulos en /opt/lane-*"

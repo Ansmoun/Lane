@@ -80,3 +80,18 @@ echo
 echo "==> Instalación completa."
 echo "    lane-notify en $DST"
 echo "    Ejecutar: $DST/run notifyd.lua  (requiere bus de sesión)"
+
+# --- Service de activación D-Bus. Sin este archivo, notify-send activa
+# cualquier service huérfano de una instalación satélite vieja apuntando
+# a un camino muerto ("Process exited with status 1"). Este archivo
+# REEMPLAZA al huérfano con el camino correcto. Solo en instalación
+# real; en modo de prueba (LANE_MODULE_DST) no se toca el sistema.
+if [ -z "${LANE_MODULE_DST:-}" ] && [ -f "$DST/tools/org.freedesktop.Notifications.service" ]; then
+    SERVICES_DIR="/usr/share/dbus-1/services"
+    mkdir -p "$SERVICES_DIR"
+    sed "s|/opt/lane-notify|$DST|g" "$DST/tools/org.freedesktop.Notifications.service" \
+        > "$SERVICES_DIR/org.freedesktop.Notifications.service"
+    chmod 0644 "$SERVICES_DIR/org.freedesktop.Notifications.service"
+    echo "    service D-Bus en $SERVICES_DIR/org.freedesktop.Notifications.service"
+    echo "    (reemplaza cualquier service huérfano previo de org.freedesktop.Notifications)"
+fi

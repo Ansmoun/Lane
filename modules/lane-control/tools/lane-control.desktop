@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=LANE Control
+Comment=Configuración del entorno LANE (tema, barra, notificaciones, launcher)
+Exec=/opt/lane-control/run /opt/lane-control/app.lua
+Icon=preferences-desktop
+Categories=Settings;DesktopSettings;
+Keywords=lane;configuracion;config;tema;palette;

@@ -77,7 +77,8 @@ con bspwm, i3, openbox, fluxbox o dwm.
     |-- autostart.lua          -- daemons que arrancan con la sesion
     |-- apps/                  -- entry points de los daemons y apps
     |   |-- autostart.lua      -- lanza los daemons (lo invoca lane-session)
-    |   |-- config.lua         -- app de configuracion
+    |   |-- config.lua         -- app de configuracion VIEJA (deprecada;
+    |   |                          el reemplazo es el modulo lane-control)
     |   |-- events.lua         -- dispatcher central (daemon)
     |   |-- inicio.lua         -- panel de inicio
     |   |-- logout.lua         -- menu de logout (daemon)
@@ -160,11 +161,15 @@ Desde la raíz del repositorio:
     ./run apps/screenshot.lua   -- panel de captura y grabacion
     ./run apps/logout.lua       -- menu de logout
     ./run apps/inicio.lua       -- panel de inicio (one-shot)
-    ./run apps/config.lua       -- app de configuracion (one-shot)
+    ./run apps/config.lua       -- config VIEJA, deprecada (usar lane-control)
     ./run apps/autostart.lua    -- lanza los daemons de autostart.lua
 
 En una sesión completa, `bin/lane-session` aplica `xrandr`, ejecuta el
-autostart (wallpaper, lane-bar, events) y hace `exec` al WM.
+autostart (wallpaper, lane-bar, events, notify) y hace `exec` al WM.
+La configuración del entorno es `lane-control` (instalada en
+`/opt/lane-control`, con entrada `LANE Control` en el launcher y en
+`/usr/share/applications`); la app vieja `apps/config.lua` queda solo
+por compatibilidad y no recibe funcionalidad nueva.
 
 El dispatcher se controla con `tools/lane-events`:
 
