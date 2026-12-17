@@ -37,6 +37,8 @@ build/test_control: tests/test_control.c lib/control.c \
 
 test: all
 	./build/test_control
+	@printf '[palette]\nbg = "#0a0c10"\nfg = "#e6e6e6"\nfont = "Noto Sans 11"\n' \
+		> /tmp/lane_control_test.toml
 	@rc=0; ASAN_OPTIONS=detect_leaks=0 xvfb-run -a timeout 10 \
 		./build/lane-control -config /tmp/lane_control_test.toml \
 		-gen-dir /tmp/lane_control_gen || rc=$$?; \
