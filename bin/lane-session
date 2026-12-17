@@ -52,6 +52,10 @@ elegir_wm() {
     elif [ -f "$WM_CONF" ]; then
         WM=$(head -1 "$WM_CONF" | tr -d '[:space:]')
     fi
+    if [ "$WM" = "LANE" ]; then
+        echo "lane-session: 'LANE' no es un WM (queda de una eleccion vieja); uso bspwm" >&2
+        WM=""
+    fi
     [ -z "$WM" ] && WM="bspwm"
     echo "$WM"
 }
@@ -61,6 +65,12 @@ if [ "${LANE_SESSION_DRY_RUN:-0}" = "1" ]; then
     echo "DRY-RUN: WM elegido = $WM"
     exit 0
 fi
+
+# Elegir el WM TAMBIEN en la sesion real (regresion A0: elegir_wm solo
+# se llamaba en el dry-run, $WM llegaba vacia al exec y la sesion moria
+# devolviendo al greeter). Misma cadena: $1 > greeter > config > bspwm.
+WM=$(elegir_wm)
+echo "WM elegido: $WM"
 
 # Log por proceso: /tmp/lane-session-<pid>.log.
 # Un archivo unico es fragil: dos sesiones en paralelo lo pisan, y
@@ -169,8 +179,8 @@ echo "--- ejecutando autostart ---"
 ./run apps/autostart.lua
 echo "autostart exit=$?"
 
-# El WM ya se eligio arriba (elegir_wm: $1 > greeter > config > default)
-# y el dry-run salio antes de tocar nada. Aqui solo queda ejecutarlo.
+# El WM ya se eligio con elegir_wm al inicio de la sesion real
+# ($1 > greeter > config > bspwm). Aqui solo queda ejecutarlo.
 if ! command -v "$WM" >/dev/null 2>&1; then
     echo "lane-session: el WM '$WM' no esta en PATH; no puedo arrancar sesion" >&2
     exit 1
