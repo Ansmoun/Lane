@@ -1,0 +1,38 @@
+name: port-c
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'c/**'
+      - 'modules/laneter/src-c/**'
+      - '.github/workflows/port-c.yml'
+  pull_request:
+    paths:
+      - 'c/**'
+      - 'modules/laneter/src-c/**'
+      - '.github/workflows/port-c.yml'
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: LaneTK-C (dependencia del toolkit)
+        uses: actions/checkout@v4
+        with:
+          repository: Ansmoun/LaneTK
+          ref: main
+          path: LaneTK
+      - name: dependencias
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libglib2.0-dev libvterm-dev
+      - name: build (0 warnings, -Werror -fanalyzer)
+        run: |
+          make -C c clean all LANETK_C_DIR=$GITHUB_WORKSPACE/LaneTK/src-c
+          make -C modules/laneter/src-c clean all LANETK_C_DIR=$GITHUB_WORKSPACE/LaneTK/src-c
+      - name: suite (ASan+UBSan)
+        run: |
+          make -C c test LANETK_C_DIR=$GITHUB_WORKSPACE/LaneTK/src-c
+          make -C modules/laneter/src-c test LANETK_C_DIR=$GITHUB_WORKSPACE/LaneTK/src-c

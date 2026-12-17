@@ -1,0 +1,58 @@
+CC ?= cc
+
+LANETK_C_DIR ?= ../LaneTK/src-c
+
+SRC := \
+	lib/toml.c \
+	lib/conf.c \
+	lib/gen.c \
+	lib/sampler.c \
+	lib/supervise.c \
+	lib/laned.c
+
+TK_SRC := $(LANETK_C_DIR)/lib/log.c $(LANETK_C_DIR)/lib/strbuf.c
+
+CFLAGS ?= -std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -fanalyzer \
+	-fstack-protector-strong -D_FORTIFY_SOURCE=2
+PANGO_CFLAGS := $(shell pkg-config --cflags glib-2.0)
+PANGO_LIBS := $(shell pkg-config --libs glib-2.0)
+SAN := -fsanitize=address,undefined
+INC := -Iinclude -I$(LANETK_C_DIR)/include
+LDLIBS := $(PANGO_LIBS)
+
+BINS := build/test_conf build/test_sampler build/test_supervise build/laned build/lane-gen
+
+all: $(BINS)
+
+build/test_conf: tests/test_conf.c $(SRC) $(TK_SRC) $(wildcard include/lane/*.h) $(LANETK_C_DIR)/include/lane/strbuf.h
+	@mkdir -p build
+	$(CC) $(CFLAGS) $(SAN) $(PANGO_CFLAGS) $(INC) $< $(SRC) $(TK_SRC) $(LDLIBS) -o $@
+
+build/test_sampler: tests/test_sampler.c lib/toml.c lib/conf.c lib/gen.c lib/sampler.c $(TK_SRC) $(LANETK_C_DIR)/include/lane/strbuf.h
+	@mkdir -p build
+	$(CC) $(CFLAGS) $(SAN) $(PANGO_CFLAGS) $(INC) $< lib/toml.c lib/conf.c lib/gen.c lib/sampler.c $(TK_SRC) $(LDLIBS) -o $@
+
+build/test_supervise: tests/test_supervise.c lib/supervise.c $(LANETK_C_DIR)/lib/log.c
+	@mkdir -p build
+	$(CC) $(CFLAGS) $(SAN) $(INC) $< lib/supervise.c $(LANETK_C_DIR)/lib/log.c -o $@
+
+build/laned: tools/laned_main.c lib/toml.c lib/conf.c lib/supervise.c lib/laned.c $(TK_SRC)
+	@mkdir -p build
+	$(CC) $(CFLAGS) $(SAN) $(PANGO_CFLAGS) $(INC) $< lib/toml.c lib/conf.c lib/supervise.c lib/laned.c $(TK_SRC) $(LDLIBS) -o $@
+
+build/lane-gen: tools/lane_gen_main.c lib/toml.c lib/conf.c lib/gen.c $(TK_SRC)
+	@mkdir -p build
+	$(CC) $(CFLAGS) $(SAN) $(PANGO_CFLAGS) $(INC) $< lib/toml.c lib/conf.c lib/gen.c $(TK_SRC) $(LDLIBS) -o $@
+
+test: all
+	./build/test_conf
+	./build/test_sampler
+	./build/test_supervise
+	@printf '[palette]\nbg = "#101216"\nfg = "#dddddd"\naccent = "#6aa84f"\nfont = "DejaVu Sans 10"\n\n[session]\nwm = "bspwm"\n' > /tmp/lane-smoke.toml
+	./build/lane-gen /tmp/lane-smoke.toml tint2 | head -3
+	./build/lane-gen /tmp/lane-smoke.toml rofi | head -3
+
+clean:
+	rm -rf build
+
+.PHONY: all test clean
