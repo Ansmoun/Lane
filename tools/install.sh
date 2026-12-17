@@ -218,6 +218,9 @@ elif [ "$INSTALL_SATS" -eq 1 ]; then
         echo "==> ERROR: módulos que NO se instalaron:$FAILED" >&2
         echo "    La sesión arrancará incompleta. Revisá la salida de cada" >&2
         echo "    módulo arriba y volvé a correr el instalador." >&2
+        echo "    Pista: si el fallo es un require de lib.* no encontrada en" >&2
+        echo "    /opt/lanetk, tu LaneTK instalado quedó viejo; actualizalo" >&2
+        echo "    con: cd ~/proyectos/lanetk && git pull && sudo tools/install.sh" >&2
         exit 1
     fi
 else

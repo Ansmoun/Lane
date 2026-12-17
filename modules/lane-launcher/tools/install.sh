@@ -19,7 +19,9 @@ echo
 echo "    Atajo (sxhkdrc):"
 echo "      super + d"
 echo "          /opt/lane-bar/bin/lane-bar toggle-launcher"
-exit 1
+# exit 0: el aviso es comportamiento de diseño, no un fallo. Con el
+# instalador raiz ruidoso, un exit 1 aqui abortaria la instalacion.
+exit 0
 SRC="${LANE_MODULE_DIR:-${REAL_HOME}/proyectos/lane-launcher}"
 DST="${LANE_MODULE_DST:-/opt/lane-launcher}"
 if [ -z "${LANE_MODULE_DST:-}" ] && [ "$(id -u)" -ne 0 ]; then echo "necesita root"; exit 1; fi
