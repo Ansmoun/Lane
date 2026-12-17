@@ -243,7 +243,13 @@ function M.build(ctx)
     -- El scrollview usa row_height fijo. Para dar cabida a los
     -- headings (que son más altos), uso un solo tamaño y dibujo
     -- distinto según el item.kind. Simplifica el widget genérico.
-    local list = W.ScrollView.new {
+    -- Forward-declaración OBLIGATORIA: si el local nace junto con el
+    -- closure (local list = W.ScrollView.new { on_click = ... list ... }),
+    -- 'list' aún no está en scope y el closure la compila como GLOBAL
+    -- (nil en runtime: "attempt to index global 'list'"). Es el mismo
+    -- patrón que kde/pills/sidebar.
+    local list
+    list = W.ScrollView.new {
         row_height = ROW_H,
         bg_color = nil,
         min_width = 400,
