@@ -102,13 +102,15 @@ static const char *sig_skip(const char *s)
     switch (*s) {
     case 'a': return sig_skip(s + 1);
     case '(': case '{': {
-        char close = *s == '(' ? ')' : '}';
-        int depth = 0;
+        int dp = 0, db = 0;
         do {
-            if (*s == '(' || *s == '{') depth++;
-            if (*s == close) depth--;
+            if (*s == '(') dp++;
+            else if (*s == ')') dp--;
+            else if (*s == '{') db++;
+            else if (*s == '}') db--;
+            if (dp == 0 && db == 0) return s + 1;
             s++;
-        } while (depth > 0 && *s);
+        } while (*s);
         return s;
     }
     case 0: return s;
@@ -249,14 +251,16 @@ static const unsigned char *rd_value(const unsigned char *p,
     }
     case '(':
     case '{': {
-        char close = c == '(' ? ')' : '}';
         p = (const unsigned char *)((uintptr_t)(p + 7) & ~(uintptr_t)7);
         const char *inner = *sig;
         const char *it = inner;
-        int depth = 1;
+        int dp = 1, db = 0;
         while (*it) {
-            if (*it == '(' || *it == '{') depth++;
-            else if (*it == close && --depth == 0) break;
+            if (*it == '(') dp++;
+            else if (*it == ')') dp--;
+            else if (*it == '{') db++;
+            else if (*it == '}') db--;
+            if (dp == 0 && db == 0) break;
             it++;
         }
         size_t ilen = (size_t)(it - inner);
@@ -265,7 +269,7 @@ static const unsigned char *rd_value(const unsigned char *p,
         memcpy(slice, inner, ilen);
         slice[ilen] = 0;
         const char *fs = slice;
-        while (*fs && *fs != close && p && p < end) {
+        while (*fs && p && p < end) {
             const char *e2 = fs;
             p = rd_value(p, end, &e2, NULL, NULL, 0);
             if (!p) return NULL;
@@ -340,17 +344,15 @@ static int parse_msg(lane_dbus *d, lane_dbus_msg *out)
 
     const char *sig = sigbuf;
     while (*sig && body < body_end && out->nargs < 8) {
-        char one[2] = { *sig, 0 };
-        const char *onep = one;
         lane_dbus_value v = {0};
         char *dst = sb[out->nargs];
         size_t dn = sizeof sb[out->nargs];
+        const char *onep = sig;
         const unsigned char *np = rd_value(body, body_end, &onep, &v, dst, dn);
         if (!np) break;
         out->args[out->nargs++] = v;
         body = np;
-        const char *nsig = sig_skip(sig);
-        sig = nsig;
+        sig = onep;
     }
     return 0;
 }
@@ -470,36 +472,83 @@ uint32_t lane_dbus_serial(const lane_dbus *d) { return d ? d->serial : 0; }
 
 /* ---------- escritura de mensajes ---------- */
 
+static void marshal_value(wbuf *w, const char *sig,
+                          const lane_dbus_value *v)
+{
+    if (w->fail) return;
+    char c = sig[0];
+    switch (c) {
+    case 'y':
+        wu8(w, (unsigned char)(v && v->kind == LDB_UINT32 ? v->v.u : 0));
+        break;
+    case 'b':
+        walign(w, 4);
+        wu32(w, v && v->kind == LDB_BOOL ? (v->v.b ? 1u : 0u) : 0u);
+        break;
+    case 'i':
+        walign(w, 4);
+        wu32(w, v ? (uint32_t)v->v.i : 0u);
+        break;
+    case 'u':
+        walign(w, 4);
+        wu32(w, v ? v->v.u : 0u);
+        break;
+    case 's':
+    case 'o':
+        wstring(w, v && v->kind == LDB_STRING ? v->v.s : "");
+        break;
+    case 'v': {
+        const char *inner = v && v->kind == LDB_VARIANT &&
+                                    v->v.c.sig && v->v.c.items
+                                ? v->v.c.sig
+                                : "s";
+        wsig(w, inner);
+        marshal_value(w, inner,
+                      v && v->kind == LDB_VARIANT ? v->v.c.items : NULL);
+        break;
+    }
+    case 'a': {
+        const char *es = sig + 1;
+        walign(w, 4);
+        size_t off = w->len;
+        wu32(w, 0);
+        walign(w, sig_align(es[0]));
+        size_t start = w->len;
+        int n = v && v->kind == LDB_ARRAY && v->v.c.items ? v->v.c.n : 0;
+        for (int i = 0; i < n; i++)
+            marshal_value(w, es, &v->v.c.items[i]);
+        if (!w->fail && w->p) {
+            uint32_t nbytes = (uint32_t)(w->len - start);
+            w->p[off] = (unsigned char)nbytes;
+            w->p[off + 1] = (unsigned char)(nbytes >> 8);
+            w->p[off + 2] = (unsigned char)(nbytes >> 16);
+            w->p[off + 3] = (unsigned char)(nbytes >> 24);
+        }
+        break;
+    }
+    case '(': case '{': {
+        char close = c == '(' ? ')' : '}';
+        walign(w, 8);
+        const char *p = sig + 1;
+        int n = v && v->kind == LDB_STRUCT && v->v.c.items ? v->v.c.n : 0;
+        for (int i = 0; i < n && *p && *p != close; i++) {
+            marshal_value(w, p, &v->v.c.items[i]);
+            p = sig_skip(p);
+        }
+        break;
+    }
+    default:
+        break;
+    }
+}
+
 static void marshal_body(wbuf *w, const char *sig,
                          const lane_dbus_value *args, int nargs)
 {
-    for (int i = 0; i < nargs; i++) {
-        char c = sig ? sig[i] : 0;
-        if (!c) break;
-        const lane_dbus_value *v = &args[i];
-        switch (c) {
-        case 'y':
-            wu8(w, (unsigned char)(v->kind == LDB_UINT32 ? v->v.u : 0));
-            break;
-        case 'b':
-            walign(w, 4);
-            wu32(w, v->v.b ? 1u : 0u);
-            break;
-        case 'i':
-            walign(w, 4);
-            wu32(w, (uint32_t)v->v.i);
-            break;
-        case 'u':
-            walign(w, 4);
-            wu32(w, v->v.u);
-            break;
-        case 's':
-        case 'o':
-            wstring(w, v->kind == LDB_STRING ? v->v.s : "");
-            break;
-        default:
-            return;
-        }
+    const char *p = sig;
+    for (int i = 0; i < nargs && p && *p; i++) {
+        marshal_value(w, p, &args[i]);
+        p = sig_skip(p);
     }
 }
 
@@ -613,4 +662,130 @@ int lane_dbus_next_msg(lane_dbus *d, lane_dbus_msg *out, int timeout_ms)
         if (r == -2) return 0;
         if (r != 0) return -1;
     }
+}
+
+/* ---------- respuesta a method calls ---------- */
+
+int lane_dbus_reply(lane_dbus *d, const lane_dbus_msg *m, const char *errname,
+                    const char *sig, const lane_dbus_value *args)
+{
+    if (!d || !m || !m->serial) return -1;
+    wbuf w = {0};
+    wu8(&w, 'l');
+    wu8(&w, errname ? 5 : 3);
+    wu8(&w, 0);
+    wu8(&w, 1);
+    uint32_t serial = ++d->serial;
+    wu32(&w, 0);
+    wu32(&w, serial);
+
+    wbuf fields = {0};
+    walign(&fields, 8);
+    wu8(&fields, 5);
+    wsig(&fields, "u");
+    walign(&fields, 4);
+    wu32(&fields, m->serial);
+    if (m->sender[0]) {
+        walign(&fields, 8);
+        wu8(&fields, 6);
+        wsig(&fields, "s");
+        wstring(&fields, m->sender);
+    }
+    if (errname) {
+        walign(&fields, 8);
+        wu8(&fields, 4);
+        wsig(&fields, "s");
+        wstring(&fields, errname);
+    }
+    if (sig && *sig) {
+        walign(&fields, 8);
+        wu8(&fields, 8);
+        wsig(&fields, "g");
+        wsig(&fields, sig);
+    }
+
+    wu32(&w, (uint32_t)fields.len);
+    walign(&w, 8);
+    wput(&w, fields.p, fields.len);
+    free(fields.p);
+
+    walign(&w, 8);
+    size_t body_off = w.len;
+    if (args && sig && *sig) {
+        wbuf body = {0};
+        int nargs = 0;
+        const char *p = sig;
+        while (*p) {
+            nargs++;
+            p = sig_skip(p);
+        }
+        marshal_body(&body, sig, args, nargs);
+        wput(&w, body.p, body.len);
+        free(body.p);
+    }
+    uint32_t body_len = (uint32_t)(w.len - body_off);
+    w.p[4] = (unsigned char)body_len;
+    w.p[5] = (unsigned char)(body_len >> 8);
+    w.p[6] = (unsigned char)(body_len >> 16);
+    w.p[7] = (unsigned char)(body_len >> 24);
+
+    if (w.fail) { free(w.p); return -1; }
+    size_t off = 0;
+    while (off < w.len) {
+        ssize_t r = write(d->fd, w.p + off, w.len - off);
+        if (r <= 0) {
+            if (r < 0 && errno == EINTR) continue;
+            free(w.p);
+            return -1;
+        }
+        off += (size_t)r;
+    }
+    free(w.p);
+    return 0;
+}
+
+/* ---------- constructores de valores ---------- */
+
+lane_dbus_value lane_dbus_v_variant(const char *sig,
+                                    const lane_dbus_value *inner)
+{
+    lane_dbus_value v = { .kind = LDB_VARIANT };
+    v.v.c.sig = sig;
+    v.v.c.items = inner;
+    v.v.c.n = 1;
+    return v;
+}
+
+lane_dbus_value lane_dbus_v_array(const char *elem_sig,
+                                  const lane_dbus_value *items, int n)
+{
+    lane_dbus_value v = { .kind = LDB_ARRAY };
+    v.v.c.sig = elem_sig;
+    v.v.c.items = items;
+    v.v.c.n = n;
+    return v;
+}
+
+lane_dbus_value lane_dbus_v_struct(const char *sig,
+                                   const lane_dbus_value *items, int n)
+{
+    lane_dbus_value v = { .kind = LDB_STRUCT };
+    v.v.c.sig = sig;
+    v.v.c.items = items;
+    v.v.c.n = n;
+    return v;
+}
+
+lane_dbus_value lane_dbus_v_u32(uint32_t u)
+{
+    lane_dbus_value v = { .kind = LDB_UINT32 };
+    v.v.u = u;
+    return v;
+}
+
+lane_dbus_value lane_dbus_v_string(const char *s)
+{
+    lane_dbus_value v = { .kind = LDB_STRING };
+    v.v.s = s;
+    return v;
 }

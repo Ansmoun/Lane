@@ -229,6 +229,30 @@ static void fake_bus(const char *path, const char *result_file,
                 fclose(f);
             }
             srv_reply(&srv, &m, NULL, NULL);
+        } else if (!strcmp(m.member, "RegisterAgent")) {
+            /* a{sv}ss: subject, locale, object_path */
+            FILE *f = fopen(result_file, "a");
+            if (f) {
+                fprintf(f, " reg:%d:%s:%s",
+                        m.nargs,
+                        m.nargs > 1 && m.args[1].kind == LDB_STRING
+                            ? m.args[1].v.s : "?",
+                        m.nargs > 2 && m.args[2].kind == LDB_STRING
+                            ? m.args[2].v.s : "?");
+                fclose(f);
+            }
+            srv_reply(&srv, &m, NULL, NULL);
+        } else if (!strcmp(m.member, "AgentResponse2")) {
+            /* s(sa{sv})(sa{sv}): cookie, identidad, subject */
+            FILE *f = fopen(result_file, "a");
+            if (f) {
+                fprintf(f, " resp:%d:%s",
+                        m.nargs,
+                        m.nargs > 0 && m.args[0].kind == LDB_STRING
+                            ? m.args[0].v.s : "?");
+                fclose(f);
+            }
+            srv_reply(&srv, &m, NULL, NULL);
         } else if (!strcmp(m.member, "Fail")) {
             srv_error(&srv, &m,
                       "org.freedesktop.DBus.Error.UnknownMethod");
@@ -359,6 +383,50 @@ int main(void)
     /* no hay más mensajes: timeout */
     r = lane_dbus_next_msg(d, &sig, 150);
     CHECK(r == 0);
+
+    /* ---- marshal anidado (B2 polkit): a{sv}, (sa{sv}) ---- */
+
+    lane_dbus_value uid = lane_dbus_v_u32(1000);
+    lane_dbus_value kv = lane_dbus_v_string("unix-user");
+    lane_dbus_value ent2[2] = { kv, lane_dbus_v_variant("u", &uid) };
+    lane_dbus_value entry = lane_dbus_v_struct("{sv}", ent2, 2);
+    lane_dbus_value subj = lane_dbus_v_array("{sv}", &entry, 1);
+    lane_dbus_value subj_f[2] = { kv, subj };
+    lane_dbus_value subj_s = lane_dbus_v_struct("sa{sv}", subj_f, 2);
+    lane_dbus_value reg_args[3] = {
+        subj,
+        lane_dbus_v_string("C"),
+        lane_dbus_v_string("/org/lane/Agent"),
+    };
+    CHECK(lane_dbus_call(d, NULL, "/org/freedesktop/PolicyKit1/Authority",
+                         "org.freedesktop.PolicyKit1.Authority",
+                         "RegisterAgent", "a{sv}ss", reg_args, &rep, 2000)
+          == 0);
+    CHECK(rep.type == 3);
+
+    lane_dbus_value id_f[2] = { kv, subj };
+    lane_dbus_value ident = lane_dbus_v_struct("sa{sv}", id_f, 2);
+    lane_dbus_value resp_args[3] = {
+        lane_dbus_v_string("cookie-123"),
+        ident,
+        subj_s,
+    };
+    CHECK(lane_dbus_call(d, NULL, "/org/freedesktop/PolicyKit1/Authority",
+                         "org.freedesktop.PolicyKit1.Authority",
+                         "AgentResponse2", "s(sa{sv})(sa{sv})", resp_args,
+                         &rep, 2000) == 0);
+    CHECK(rep.type == 3);
+
+    FILE *rf = fopen(result, "r");
+    CHECK(rf != NULL);
+    if (rf) {
+        char line[512] = {0};
+        size_t ln = fread(line, 1, sizeof line - 1, rf);
+        line[ln] = 0;
+        fclose(rf);
+        CHECK(strstr(line, " reg:3:C:/org/lane/Agent") != NULL);
+        CHECK(strstr(line, " resp:3:cookie-123") != NULL);
+    }
 
     kill(pid, SIGTERM);
     waitpid(pid, NULL, 0);

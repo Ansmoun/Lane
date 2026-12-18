@@ -16,17 +16,30 @@ typedef enum {
     LDB_INT32,
     LDB_UINT32,
     LDB_STRING,
+    /* compuestos (marshal y, en lectura, también sirven para marcar el
+     * slot aunque el contenido se descarte): sig apunta a la firma del
+     * elemento (a), completa con paréntesis ( y {, o interna (v). */
+    LDB_VARIANT,
+    LDB_ARRAY,
+    LDB_STRUCT,
 } lane_dbus_kind;
 
-typedef struct {
+typedef struct lane_dbus_value lane_dbus_value;
+
+struct lane_dbus_value {
     lane_dbus_kind kind;
     union {
         int b;
         int32_t i;
         uint32_t u;
         const char *s;
+        struct {
+            const char *sig;
+            const lane_dbus_value *items;
+            int n;
+        } c;
     } v;
-} lane_dbus_value;
+};
 
 /* Mensaje recibido (señal o respuesta con sus argumentos). Los strings
  * apuntan a memoria interna del mensaje, válida hasta el siguiente
@@ -65,9 +78,26 @@ int lane_dbus_call(lane_dbus *d, const char *dest, const char *path,
 /* Se registra en el bus. Devuelve 0 OK. */
 int lane_dbus_add_match(lane_dbus *d, const char *rule, int timeout_ms);
 
-/* Lee el siguiente mensaje entrante (señal o reply ajeno). Bloquea hasta
- * timeout_ms. Devuelve 1 mensaje, 0 timeout, -1 error. */
+/* Lee el siguiente mensaje entrante (señal, reply ajeno o method call).
+ * Bloquea hasta timeout_ms. Devuelve 1 mensaje, 0 timeout, -1 error. */
 int lane_dbus_next_msg(lane_dbus *d, lane_dbus_msg *out, int timeout_ms);
+
+/* Responde a un method call recibido (method_return; error si errname).
+ * sig/args: cuerpo de la respuesta (puede ser ""). Devuelve 0 OK. */
+int lane_dbus_reply(lane_dbus *d, const lane_dbus_msg *m, const char *errname,
+                    const char *sig, const lane_dbus_value *args);
+
+/* Ayudantes para construir compuestos: variante, array de elems y
+ * struct/dict-entry. Los arrays de dict-entry usan LDB_STRUCT con sig
+ * "{...}" dentro de un LDB_ARRAY con sig "{...}". */
+lane_dbus_value lane_dbus_v_variant(const char *sig,
+                                    const lane_dbus_value *inner);
+lane_dbus_value lane_dbus_v_array(const char *elem_sig,
+                                  const lane_dbus_value *items, int n);
+lane_dbus_value lane_dbus_v_struct(const char *sig,
+                                   const lane_dbus_value *items, int n);
+lane_dbus_value lane_dbus_v_u32(uint32_t u);
+lane_dbus_value lane_dbus_v_string(const char *s);
 
 /* Marcar el reply pendiente de serial como consumido: los mensajes leídos
  * por next_msg que no interesan ya se descartan dentro; esto queda para
