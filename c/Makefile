@@ -20,7 +20,7 @@ SAN := -fsanitize=address,undefined
 INC := -Iinclude -I$(LANETK_C_DIR)/include
 LDLIBS := $(PANGO_LIBS)
 
-BINS := build/test_conf build/test_sampler build/test_supervise build/laned build/lane-gen build/soak build/test_reload build/test_dbus build/test_powerd build/lane-powerd build/test_polkit build/lane-polkit-agent
+BINS := build/test_conf build/test_sampler build/test_supervise build/laned build/lane-gen build/soak build/test_reload build/test_dbus build/test_powerd build/lane-powerd build/test_polkit build/lane-polkit-agent build/test_desktop build/lane-desktop
 
 TK_FULL_SRC := $(wildcard $(LANETK_C_DIR)/lib/*.c)
 TK_LIBS := $(shell pkg-config --libs pangocairo) -lxcb -lxcb-icccm -lxkbcommon -ldl -lpthread -lm
@@ -56,6 +56,14 @@ build/lane-polkit-agent: tools/lane_polkit_agent_main.c lib/polkit_agent.c lib/d
 	@mkdir -p build
 	$(CC) $(CFLAGS) $(SAN) $(TK_CFLAGS) $(PANGO_CFLAGS) $(INC) $< lib/polkit_agent.c lib/dbus.c $(TK_FULL_SRC) $(TK_LIBS) -o $@
 
+build/test_desktop: tests/test_desktop.c lib/desktop.c include/lane/desktop.h $(TK_FULL_SRC)
+	@mkdir -p build
+	$(CC) $(CFLAGS) $(SAN) $(TK_CFLAGS) $(INC) $< lib/desktop.c $(TK_FULL_SRC) $(TK_LIBS) -o $@
+
+build/lane-desktop: tools/lane_desktop_main.c lib/desktop.c include/lane/desktop.h $(TK_FULL_SRC)
+	@mkdir -p build
+	$(CC) $(CFLAGS) $(SAN) $(TK_CFLAGS) $(INC) $< lib/desktop.c $(TK_FULL_SRC) $(TK_LIBS) -o $@
+
 build/test_supervise: tests/test_supervise.c lib/supervise.c $(LANETK_C_DIR)/lib/log.c
 	@mkdir -p build
 	$(CC) $(CFLAGS) $(SAN) $(INC) $< lib/supervise.c $(LANETK_C_DIR)/lib/log.c -o $@
@@ -82,6 +90,7 @@ test: all
 	./build/test_dbus
 	./build/test_powerd
 	ASAN_OPTIONS=detect_leaks=0 xvfb-run -a ./build/test_polkit
+	ASAN_OPTIONS=detect_leaks=0 xvfb-run -a ./build/test_desktop
 	./build/test_supervise
 	./build/soak 3000
 	./build/test_reload
