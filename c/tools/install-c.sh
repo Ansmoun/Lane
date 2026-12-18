@@ -112,6 +112,16 @@ for mod in lane-edit lane-imageview lane-video lane-media lane-music \
 done
 sudo install -m 755 "$SELF_DIR/lane-session-c" "$PREFIX/bin/lane-session-c"
 
+# daemons de la brecha DE (DE-PARIDAD B2-B10)
+for d in lane-powerd lane-polkit-agent lane-desktop lane-clipd; do
+    if [ -f "$LANE_ROOT/c/build/$d" ]; then
+        sudo install -m 755 "$LANE_ROOT/c/build/$d" "$PREFIX/bin/$d"
+        ok "$d"
+    else
+        fail "$d (no se construyó)"
+    fi
+done
+
 msg "5) lane-gen (config única → todas las apps)"
 CONF="$ETC/lane.toml"
 [ -f "$CONF" ] || CONF="$HOME/.config/lane/lane.toml"

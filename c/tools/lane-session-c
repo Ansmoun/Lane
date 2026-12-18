@@ -8,6 +8,9 @@
 
 export PATH="/opt/lane/bin:/opt/laneter/bin:/opt/lane-edit/bin:/opt/lane-imageview/bin:/opt/lane-video/bin:/opt/lane-media/bin:/opt/lane-music/bin:$PATH"
 
+XDG_DESKTOP_DIR="${XDG_DESKTOP_DIR:-$HOME/Desktop}"
+mkdir -p "$XDG_DESKTOP_DIR" 2>/dev/null
+
 CONF="/etc/lane/lane.toml"
 [ -f "$CONF" ] || CONF="$HOME/.config/lane/lane.toml"
 GEN_DIR="$HOME/.config/lane"
@@ -20,5 +23,11 @@ picom -b 2>/dev/null
 dunst -conf "$GEN_DIR/dunstrc" 2>/dev/null &
 tint2 -c "$GEN_DIR/tint2rc" 2>/dev/null &
 sxhkd -c "/etc/lane/sxhkdrc" 2>/dev/null || sxhkd 2>/dev/null &
+
+# daemons propios de la brecha DE (DE-PARIDAD B2-B10)
+/opt/lane/bin/lane-clipd 2>/dev/null &
+/opt/lane/bin/lane-desktop --dir "$XDG_DESKTOP_DIR" 2>/dev/null &
+/opt/lane/bin/lane-powerd 2>/dev/null &
+/opt/lane/bin/lane-polkit-agent 2>/dev/null &
 
 exec /opt/lane/bin/laned "$CONF"
