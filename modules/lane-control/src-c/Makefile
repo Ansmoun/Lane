@@ -16,16 +16,24 @@ SAN := -fsanitize=address,undefined
 INC := -Iinclude -I$(LANETK_C_DIR)/include -I$(CORE_DIR)/include
 UI_LIBS := -lxcb $(PANGO_LIBS) -lxkbcommon
 
-BINS := build/lane-control build/test_control
+BINS := build/lane-control build/test_control build/test_hardware
 
 all: $(BINS)
 
-build/lane-control: tools/lane_control_main.c $(SRC) $(TK_SRC) \
+build/lane-control: tools/lane_control_main.c $(SRC) lib/hardware.c \
+		$(TK_SRC) $(LANETK_C_DIR)/lib/screens.c \
 		$(CORE_DIR)/lib/toml.c $(CORE_DIR)/lib/conf.c
 	@mkdir -p build
-	$(CC) $(CFLAGS) $(SAN) $(PANGO_CFLAGS) $(INC) $< $(SRC) $(TK_SRC) \
+	$(CC) $(CFLAGS) $(SAN) $(PANGO_CFLAGS) $(INC) $< $(SRC) lib/hardware.c \
+		$(TK_SRC) $(LANETK_C_DIR)/lib/screens.c \
 		$(CORE_DIR)/lib/toml.c $(CORE_DIR)/lib/conf.c \
 		$(UI_LIBS) -o $@
+
+build/test_hardware: tests/test_hardware.c lib/hardware.c \
+		include/lane/hardware.h $(LANETK_C_DIR)/lib/screens.c
+	@mkdir -p build
+	$(CC) $(CFLAGS) $(SAN) $(INC) $< lib/hardware.c \
+		$(LANETK_C_DIR)/lib/screens.c -o $@
 
 build/test_control: tests/test_control.c lib/control.c \
 		$(CORE_DIR)/lib/toml.c $(CORE_DIR)/lib/conf.c \
@@ -36,6 +44,7 @@ build/test_control: tests/test_control.c lib/control.c \
 		$(LANETK_C_DIR)/lib/log.c $(LANETK_C_DIR)/lib/strbuf.c -o $@
 
 test: all
+	./build/test_hardware
 	./build/test_control
 	@printf '[palette]\nbg = "#0a0c10"\nfg = "#e6e6e6"\nfont = "Noto Sans 11"\n' \
 		> /tmp/lane_control_test.toml

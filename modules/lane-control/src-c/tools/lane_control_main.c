@@ -1,16 +1,19 @@
 #include "lane/control.h"
 #include "lane/draw.h"
+#include "lane/hardware.h"
 #include "lane/log.h"
+#include "lane/screens.h"
 #include "lane/xwin.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/wait.h>
 #include <unistd.h>
 #include <xkbcommon/xkbcommon.h>
 #include <xcb/xcb.h>
 
-#define ROWS 5
+#define ROWS 7
 #define ROW_H 44
 #define STATUS_H 24
 
@@ -21,6 +24,10 @@ typedef struct {
     int sel;
     char status[256];
     int quads[ROWS][4];
+    lane_kbd_state kbd;
+    lane_screen_mode modes[LANE_MODES_MAX];
+    char out_name[64];
+    int nmodes, mode_idx;
 } lane_ctl_ui;
 
 static lane_color ctl_bg(void)   { return lane_color_rgba(0.055, 0.066, 0.090, 1.0); }
@@ -28,6 +35,63 @@ static lane_color ctl_row(void)  { return lane_color_rgba(0.13, 0.15, 0.19, 1.0)
 static lane_color ctl_sel(void)  { return lane_color_rgba(0.42, 0.62, 0.86, 1.0); }
 static lane_color ctl_fg(void)   { return lane_color_rgba(0.90, 0.90, 0.90, 1.0); }
 #define FONT "DejaVu Sans 11"
+
+static int hw_capture_xrandr(char *const argv[], char *out, size_t cap)
+{
+    int fds[2];
+    if (pipe(fds) != 0) return -1;
+    pid_t pid = fork();
+    if (pid < 0) { close(fds[0]); close(fds[1]); return -1; }
+    if (pid == 0) {
+        close(fds[0]);
+        dup2(fds[1], STDOUT_FILENO);
+        close(fds[1]);
+        execvp(argv[0], argv);
+        _exit(127);
+    }
+    close(fds[1]);
+    size_t len = 0;
+    if (cap) out[0] = '\0';
+    char buf[512];
+    ssize_t r;
+    while ((r = read(fds[0], buf, sizeof buf)) > 0) {
+        size_t take = (size_t)r;
+        if (len + take > cap - 1) take = cap - 1 - len;
+        if (take) { memcpy(out + len, buf, take); len += take; }
+        if (len >= cap - 1) break;
+    }
+    close(fds[0]);
+    out[len] = '\0';
+    int st = 0;
+    waitpid(pid, &st, 0);
+    return WIFEXITED(st) && WEXITSTATUS(st) == 0 ? 0 : -1;
+}
+
+static void hw_refresh(lane_ctl_ui *u)
+{
+    memset(&u->kbd, 0, sizeof u->kbd);
+    u->kbd.current = -1;
+    if (lane_kbd_query(&u->kbd) != 0) u->kbd.n = 0;
+
+    char xr[8192];
+    char *argv[] = { "xrandr", NULL };
+    u->nmodes = 0;
+    u->out_name[0] = '\0';
+    lane_screen sl[4];
+    int ns = lane_screens_list(sl, 4);
+    if (ns > 0) {
+        snprintf(u->out_name, sizeof u->out_name, "%s", sl[0].name);
+    } else {
+        snprintf(u->out_name, sizeof u->out_name, "DP-1");
+    }
+    if (hw_capture_xrandr(argv, xr, sizeof xr) == 0)
+        u->nmodes = lane_screens_modes_parse(xr, u->out_name, u->modes,
+                                             LANE_MODES_MAX);
+    u->mode_idx = 0;
+    for (int i = 0; i < u->nmodes; i++) {
+        if (u->modes[i].current) { u->mode_idx = i; break; }
+    }
+}
 
 static void ui_sync(lane_ctl_ui *u)
 {
@@ -46,14 +110,28 @@ static void ui_draw(lane_ctl_ui *u)
                    ctl_sel(), "lane-control");
 
     const char *labels[ROWS];
-    char wm[64], pal[64];
+    char wm[64], pal[64], kbd[64], scr[128];
     snprintf(wm, sizeof wm, "%s", LANE_WMS[u->ctl.wm_idx]);
     snprintf(pal, sizeof pal, "%s", LANE_PALETTES[u->ctl.pal_idx].name);
+    if (u->kbd.n > 0 && u->kbd.current >= 0)
+        snprintf(kbd, sizeof kbd, "%s  (%d/%d)",
+                 u->kbd.layouts[u->kbd.current], u->kbd.current + 1,
+                 u->kbd.n);
+    else
+        snprintf(kbd, sizeof kbd, "no disponible");
+    if (u->nmodes > 0 && u->mode_idx < u->nmodes)
+        snprintf(scr, sizeof scr, "%.40s: %dx%d  (%d/%d)", u->out_name,
+                 u->modes[u->mode_idx].w, u->modes[u->mode_idx].h,
+                 u->mode_idx + 1, u->nmodes);
+    else
+        snprintf(scr, sizeof scr, "no disponible (xrandr)");
     labels[0] = pal;
     labels[1] = LANE_FONTS[u->ctl.font_idx];
     labels[2] = wm;
-    labels[3] = "aplicar y recargar";
-    labels[4] = "salir";
+    labels[3] = kbd;
+    labels[4] = scr;
+    labels[5] = "aplicar y recargar";
+    labels[6] = "salir";
 
     int y = 56;
     for (int i = 0; i < ROWS; i++) {
@@ -69,7 +147,9 @@ static void ui_draw(lane_ctl_ui *u)
                                i == u->sel ? 2.0 : 1.0);
         const char *title = i == 0 ? "paleta" : i == 1 ? "fuente"
                           : i == 2 ? "gestor de ventanas"
-                          : i == 3 ? "acción" : "acción";
+                          : i == 3 ? "teclado (setxkbmap)"
+                          : i == 4 ? "pantalla (xrandr)"
+                          : "acción";
         lane_draw_text(&u->draw, 36, y + 5, "DejaVu Sans 9",
                        lane_color_rgba(0.6, 0.62, 0.68, 1.0), title);
         lane_draw_text(&u->draw, 36, y + 19, FONT,
@@ -91,6 +171,31 @@ static void ui_action(lane_ctl_ui *u, int row, int dir)
     case 1: lane_control_cycle_font(&u->ctl, dir); break;
     case 2: lane_control_cycle_wm(&u->ctl, dir); break;
     case 3:
+        if (u->kbd.n > 0) {
+            int idx = (u->kbd.current + dir + u->kbd.n) % u->kbd.n;
+            if (lane_kbd_apply(&u->kbd, idx) == 0)
+                snprintf(u->status, sizeof u->status, "layout: %s",
+                         u->kbd.layouts[idx]);
+            else
+                snprintf(u->status, sizeof u->status,
+                         "FALLO setxkbmap (¿setxkbmap instalado?)");
+        }
+        break;
+    case 4:
+        if (u->nmodes > 0) {
+            u->mode_idx = (u->mode_idx + dir + u->nmodes) % u->nmodes;
+            char xcmd[256];
+            lane_screen_mode *m = &u->modes[u->mode_idx];
+            if (lane_xrandr_mode_cmd(u->out_name, m->w, m->h, xcmd,
+                                     sizeof xcmd) == 0 &&
+                lane_xrandr_apply(xcmd) == 0)
+                snprintf(u->status, sizeof u->status, "%s", xcmd);
+            else
+                snprintf(u->status, sizeof u->status,
+                         "FALLO xrandr (¿xrandr instalado?)");
+        }
+        break;
+    case 5:
         if (lane_control_apply(&u->ctl) == 0) {
             snprintf(u->status, sizeof u->status,
                      "guardado, lane-gen + SIGHUP enviados");
@@ -98,7 +203,7 @@ static void ui_action(lane_ctl_ui *u, int row, int dir)
             snprintf(u->status, sizeof u->status, "FALLO al guardar");
         }
         break;
-    case 4: return;
+    case 6: return;
     }
     ui_sync(u);
 }
@@ -127,7 +232,7 @@ int main(int argc, char **argv)
     lane_ctl_ui u;
     memset(&u, 0, sizeof u);
     if (lane_control_open(&u.ctl, conf, gen_dir) != 0) return 1;
-    if (lane_xwin_open_geom(&u.xw, disp, 0, 0, 420, 380,
+    if (lane_xwin_open_geom(&u.xw, disp, 0, 0, 420, 500,
                             LANE_XWIN_EVENT_INTERACTIVE) != 0) {
         LANE_LOGE("lane-control", "no pude abrir la ventana");
         lane_control_close(&u.ctl);
@@ -146,6 +251,7 @@ int main(int argc, char **argv)
                                    XKB_KEYMAP_COMPILE_NO_FLAGS);
     struct xkb_state *kstate = kmap ? xkb_state_new(kmap) : NULL;
 
+    hw_refresh(&u);
     ui_sync(&u);
     ui_draw(&u);
 
