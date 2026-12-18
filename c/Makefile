@@ -20,7 +20,7 @@ SAN := -fsanitize=address,undefined
 INC := -Iinclude -I$(LANETK_C_DIR)/include
 LDLIBS := $(PANGO_LIBS)
 
-BINS := build/test_conf build/test_sampler build/test_supervise build/laned build/lane-gen build/soak build/test_reload
+BINS := build/test_conf build/test_sampler build/test_supervise build/laned build/lane-gen build/soak build/test_reload build/test_dbus
 
 all: $(BINS)
 
@@ -31,6 +31,10 @@ build/test_conf: tests/test_conf.c $(SRC) $(TK_SRC) $(wildcard include/lane/*.h)
 build/test_sampler: tests/test_sampler.c lib/toml.c lib/conf.c lib/gen.c lib/sampler.c $(TK_SRC) $(LANETK_C_DIR)/include/lane/strbuf.h
 	@mkdir -p build
 	$(CC) $(CFLAGS) $(SAN) $(PANGO_CFLAGS) $(INC) $< lib/toml.c lib/conf.c lib/gen.c lib/sampler.c $(TK_SRC) $(LDLIBS) -o $@
+
+build/test_dbus: tests/test_dbus.c lib/dbus.c include/lane/dbus.h
+	@mkdir -p build
+	$(CC) $(CFLAGS) $(SAN) $(INC) $< -o $@
 
 build/test_supervise: tests/test_supervise.c lib/supervise.c $(LANETK_C_DIR)/lib/log.c
 	@mkdir -p build
@@ -55,6 +59,7 @@ build/lane-gen: tools/lane_gen_main.c lib/toml.c lib/conf.c lib/gen.c $(TK_SRC)
 test: all
 	./build/test_conf
 	./build/test_sampler
+	./build/test_dbus
 	./build/test_supervise
 	./build/soak 3000
 	./build/test_reload
