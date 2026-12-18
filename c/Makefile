@@ -20,7 +20,7 @@ SAN := -fsanitize=address,undefined
 INC := -Iinclude -I$(LANETK_C_DIR)/include
 LDLIBS := $(PANGO_LIBS)
 
-BINS := build/test_conf build/test_sampler build/test_supervise build/laned build/lane-gen build/soak build/test_reload build/test_dbus
+BINS := build/test_conf build/test_sampler build/test_supervise build/laned build/lane-gen build/soak build/test_reload build/test_dbus build/test_powerd build/lane-powerd
 
 all: $(BINS)
 
@@ -35,6 +35,14 @@ build/test_sampler: tests/test_sampler.c lib/toml.c lib/conf.c lib/gen.c lib/sam
 build/test_dbus: tests/test_dbus.c lib/dbus.c include/lane/dbus.h
 	@mkdir -p build
 	$(CC) $(CFLAGS) $(SAN) $(INC) $< -o $@
+
+build/test_powerd: tests/test_powerd.c lib/powerd.c lib/dbus.c include/lane/powerd.h include/lane/dbus.h
+	@mkdir -p build
+	$(CC) $(CFLAGS) $(SAN) $(INC) tests/test_powerd.c lib/powerd.c -o $@
+
+build/lane-powerd: tools/lane_powerd_main.c lib/powerd.c lib/dbus.c include/lane/powerd.h include/lane/dbus.h
+	@mkdir -p build
+	$(CC) $(CFLAGS) $(SAN) $(INC) $< lib/powerd.c lib/dbus.c -o $@
 
 build/test_supervise: tests/test_supervise.c lib/supervise.c $(LANETK_C_DIR)/lib/log.c
 	@mkdir -p build
@@ -60,6 +68,7 @@ test: all
 	./build/test_conf
 	./build/test_sampler
 	./build/test_dbus
+	./build/test_powerd
 	./build/test_supervise
 	./build/soak 3000
 	./build/test_reload

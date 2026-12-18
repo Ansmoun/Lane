@@ -17,8 +17,14 @@ vía xinit/xsessions.
   test), markup pango para los widgets execp de tint2.
 - `lane/supervise` + `laned` — supervisión de módulos con respawn y
   backoff exponencial (1s→30s), SIGTERM limpio.
+- `lane/dbus` — cliente D-Bus mínimo a mano (auth EXTERNAL, calls,
+  señales) sin libdbus ni libsystemd.
+- `lane/powerd` — daemon de energía (B3): batería/tapa/brillo por
+  /sys y /proc con paths inyectables, acciones elogind (Suspend,
+  PowerOff, Reboot, SetBrightness), latch por condición y señal
+  PrepareForSleep.
 - Binarios: `laned` (supervisor de sesión), `lane-gen` (CLI del
-  integrador).
+  integrador), `lane-powerd` (daemon de energía).
 
 ## laneter (`modules/laneter/src-c/`)
 
