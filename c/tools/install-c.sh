@@ -1,6 +1,10 @@
 #!/bin/sh
 # Instalador del port C de LANE (Void Linux, sin systemd).
 #
+# SUPERSEDED por tools/install-lane.sh: ese purga el viejo Lane Lua,
+# instala los paquetes Void que falten, configura autostart.sh/sxhkdrc
+# y deja la sesión LANE-C. Este script queda por historia.
+#
 # Etapas:
 #   1) dependencias de build y runtime (reporta, no instala sin -y)
 #   2) paquetes adoptados (manifest pinned: c/tools/adoptados-manifest.txt)

@@ -1,10 +1,11 @@
 #!/bin/sh
 # LANE-C — sesión del port C (Void Linux, sin systemd).
 #
-# Etapa 1 del cutover: sesión C autónoma con adoptados (tint2, dunst,
-# sxhkd, feh, picom) y módulos C propios (laneter, lane-edit, ...).
-# Sin WM de ventanas aún (etapa 2 del cutover, decisión del admin);
-# rollback: elegir LANE-LUA en el login manager.
+# El arranque de daemons vive en autostart.sh (el equivalente del
+# autostart.lua del viejo Lane): /etc/lane/autostart.sh por defecto,
+# con override por usuario en ~/.config/lane/autostart.sh. Lo
+# supervisado (wm, laneter, bar) lo maneja laned desde lane.toml
+# [[modules]] con respawn y backoff.
 
 export PATH="/opt/lane/bin:/opt/laneter/bin:/opt/lane-edit/bin:/opt/lane-imageview/bin:/opt/lane-video/bin:/opt/lane-media/bin:/opt/lane-music/bin:$PATH"
 
@@ -18,16 +19,11 @@ mkdir -p "$GEN_DIR"
 
 /opt/lane/bin/lane-gen "$CONF" all "$GEN_DIR" >/tmp/lane-gen.log 2>&1 &
 
-feh --bg-fill "${LANE_WALLPAPER:-/usr/share/void-artworks/void-background.png}" 2>/dev/null &
-picom -b 2>/dev/null
-dunst -conf "$GEN_DIR/dunstrc" 2>/dev/null &
-tint2 -c "$GEN_DIR/tint2rc" 2>/dev/null &
-sxhkd -c "/etc/lane/sxhkdrc" 2>/dev/null || sxhkd 2>/dev/null &
-
-# daemons propios de la brecha DE (DE-PARIDAD B2-B10)
-/opt/lane/bin/lane-clipd 2>/dev/null &
-/opt/lane/bin/lane-desktop --dir "$XDG_DESKTOP_DIR" 2>/dev/null &
-/opt/lane/bin/lane-powerd 2>/dev/null &
-/opt/lane/bin/lane-polkit-agent 2>/dev/null &
+AUTOSTART="$HOME/.config/lane/autostart.sh"
+[ -f "$AUTOSTART" ] || AUTOSTART="/etc/lane/autostart.sh"
+if [ -f "$AUTOSTART" ]; then
+    # shellcheck disable=SC1090
+    . "$AUTOSTART"
+fi
 
 exec /opt/lane/bin/laned "$CONF"

@@ -1,0 +1,59 @@
+# sxhkdrc — atajos de la sesión LANE-C.
+#
+# Sintaxis: líneas "super + tecla : comando". sxhkd(1) para todo.
+# El instalador copia este archivo a /etc/lane/sxhkdrc solo si no
+# existe: tus ediciones se respetan al reinstalar.
+#
+# Referencia de los binarios Lane:
+#   /opt/lane/bin        laned, lane-gen, lane-desktop, lane-clipd,
+#                        lane-powerd, lane-polkit-agent
+#   /opt/laneter/bin     laneter (terminal)
+#   /opt/lane-edit/bin   lane-edit
+#   /opt/lane-imageview  lane-imageview
+#   /opt/lane-video/bin  lane-video
+#   /opt/lane-media/bin  lane-media
+
+## launcher (sustituye al super+d del viejo lane-bar)
+super + d
+    rofi -show drun
+
+## terminal (laneter sustituye a los terminales externos)
+super + Return
+    /opt/laneter/bin/laneter
+
+## editor de texto
+super + e
+    /opt/lane-edit/bin/lane-edit
+
+## gestor de archivos (XFE)
+super + f
+    xfe
+
+## visor de imágenes
+super + i
+    /opt/lane-imageview/bin/lane-imageview
+
+## capturas (maim + slop sustituyen a lane-screenshot)
+Print
+    maim -s "$HOME/Pictures/shot-$(date +%Y%m%d-%H%M%S).png"
+super + Print
+    maim "$HOME/Pictures/shot-$(date +%Y%m%d-%H%M%S).png"
+
+## volumen (OSD de lane-powerd; alsa-utils por debajo)
+XF86AudioRaiseVolume
+    amixer -q set Master 5%+
+XF86AudioLowerVolume
+    amixer -q set Master 5%-
+XF86AudioMute
+    amixer -q set Master toggle
+
+## brillo
+XF86MonBrightnessUp
+    brightnessctl set +5%
+XF86MonBrightnessDown
+    brightnessctl set 5%-
+
+## fin de sesión: apaga laned (los módulos caen ordenados).
+## El lock de pantalla llega con el greeter Lefty (pendiente de cablear).
+super + x
+    kill "$(cat /tmp/laned.pid 2>/dev/null)" 2>/dev/null
