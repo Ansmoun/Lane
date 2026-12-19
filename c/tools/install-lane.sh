@@ -93,7 +93,7 @@ ok "purga completa (sin tocar los repos fuente)"
 msg "2) paquetes Void (se instalan solo los que falten)"
 
 BUILD_PKGS="base-devel pango-devel cairo-devel libxcb-devel \
-xcb-util-wm-devel libxkbcommon-devel libvterm-devel"
+xcb-util-wm-devel libxkbcommon-devel libvterm-devel libresvg-devel"
 ADOPT_PKGS="tint2 rofi dunst xfe maim slop sxhkd feh picom ffmpeg"
 SESSION_PKGS="elogind dbus xrandr setxkbmap xset xclip xdg-utils \
 brightnessctl alsa-utils noto-fonts-ttf dejavu-fonts-ttf void-artworks"
