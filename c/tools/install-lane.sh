@@ -96,7 +96,7 @@ BUILD_PKGS="base-devel pango-devel cairo-devel libxcb-devel \
 xcb-util-wm-devel libxkbcommon-devel libvterm-devel libresvg-devel"
 ADOPT_PKGS="tint2 rofi dunst xfe maim slop sxhkd feh picom ffmpeg"
 SESSION_PKGS="elogind dbus xrandr setxkbmap xset xclip xdg-utils \
-brightnessctl alsa-utils noto-fonts-ttf dejavu-fonts-ttf void-artworks"
+brightnessctl alsa-utils noto-fonts-ttf dejavu-fonts-ttf void-artwork"
 WM_PKGS="icewm bspwm openbox"
 
 if ! command -v xbps-install >/dev/null 2>&1; then
