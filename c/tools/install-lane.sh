@@ -61,6 +61,23 @@ fi
 
 RHOME="$(real_home)"
 
+LANETK_C_DIR=${LANETK_C_DIR:-}
+if [ -z "$LANETK_C_DIR" ]; then
+    for candidate in "$LANE_ROOT/../LaneTK/src-c" "$LANE_ROOT/../lanetk/src-c" \
+                     "$LANE_ROOT/LaneTK/src-c" "$LANE_ROOT/lanetk/src-c"; do
+        if [ -d "$candidate" ]; then
+            LANETK_C_DIR=$candidate
+            break
+        fi
+    done
+fi
+if [ -z "$LANETK_C_DIR" ] || [ ! -d "$LANETK_C_DIR" ]; then
+    msg "LANETK_C_DIR no apunta a un src-c de LaneTK"
+    msg "defínelo con: export LANETK_C_DIR=/ruta/absoluta/LaneTK/src-c"
+    exit 1
+fi
+export LANETK_C_DIR
+
 # ------------------------------------------------------------------
 msg "1) purga del viejo Lane (Lua)"
 
@@ -155,12 +172,12 @@ modules/lane-media/src-c modules/lane-music/src-c \
 modules/lane-control/src-c"
 
 for d in $BUILD_DIRS; do
-    if ( cd "$LANE_ROOT/$d" && make -s >/dev/null 2>&1 ); then
-        ok "build $d (cache)"
-    else
-        ( cd "$LANE_ROOT/$d" && make ) || { fail "build $d"; exit 1; }
-        ok "build $d"
-    fi
+    make -C "$LANE_ROOT/$d" clean all \
+        LANETK_C_DIR="$LANETK_C_DIR" \
+        CORE_DIR="$LANE_ROOT/c" \
+        VIDEO_C_DIR="$LANE_ROOT/modules/lane-video/src-c" \
+        || { fail "build $d"; exit 1; }
+    ok "build $d"
 done
 
 # ------------------------------------------------------------------
@@ -229,7 +246,7 @@ chown -R "${SUDO_USER:-root}:" "$GEN_DIR" 2>/dev/null || true
 msg "6) sesión en el login manager"
 
 sed "s|@LANE_SESSION_C@|$PREFIX/bin/lane-session-c|" \
-    "$SELF_DIR/LANE-C.desktop" > "$SESSIONS/LANE-C.desktop"
+    "$SELF_DIR/LANE-C.desktop.in" > "$SESSIONS/LANE-C.desktop"
 chmod 0644 "$SESSIONS/LANE-C.desktop"
 ok "$SESSIONS/LANE-C.desktop"
 
