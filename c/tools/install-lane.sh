@@ -245,6 +245,7 @@ chown -R "${SUDO_USER:-root}:" "$GEN_DIR" 2>/dev/null || true
 # ------------------------------------------------------------------
 msg "6) sesión en el login manager"
 
+install -d -m 755 "$SESSIONS"
 sed "s|@LANE_SESSION_C@|$PREFIX/bin/lane-session-c|" \
     "$SELF_DIR/LANE-C.desktop.in" > "$SESSIONS/LANE-C.desktop"
 chmod 0644 "$SESSIONS/LANE-C.desktop"
