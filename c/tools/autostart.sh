@@ -8,8 +8,8 @@
 #   * Lo que antes era on-demand vía events.lua (launcher, captura,
 #     logout) NO vive acá: sxhkd dispara los binarios directamente
 #     (ver /etc/lane/sxhkdrc).
-#   * Lo que necesita respawn/supervisión (wm, laneter, bar como
-#     módulo) va en lane.toml [[modules]]: laned lo respawnea con
+#   * Lo que necesita respawn/supervisión (wm, laneter, barra y
+#     notificaciones) va en lane.toml [[modules]]: laned lo respawnea con
 #     backoff. Este archivo es solo arranque simple.
 #
 # El instalador copia este archivo a /etc/lane/autostart.sh. Override
@@ -30,12 +30,6 @@ lane_start wallpaper 0 \
 
 # compositor (picom).
 lane_start compositor 100 picom -b
-
-# notificaciones (dunst sustituye a notifyd.lua).
-lane_start notify 200 dunst -conf "$HOME/.config/lane/dunstrc"
-
-# barra (tint2 sustituye a lane-bar + lane-tray).
-lane_start bar 300 tint2 -c "$HOME/.config/lane/tint2rc"
 
 # atajos de teclado (sxhkd sustituye al dispatcher events.lua).
 lane_start keys 400 sxhkd -c /etc/lane/sxhkdrc

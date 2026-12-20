@@ -172,6 +172,7 @@ for b in laned lane-gen lane-powerd lane-polkit-agent lane-desktop \
     install -m 755 "$LANE_ROOT/c/build/$b" "$PREFIX/bin/$b"
     ok "$PREFIX/bin/$b"
 done
+install -m 755 "$SELF_DIR/xfe-config.sh" "$PREFIX/bin/lane-xfe-config"
 install -m 755 "$SELF_DIR/lane-session-c" "$PREFIX/bin/lane-session-c"
 ok "$PREFIX/bin/lane-session-c"
 
@@ -222,8 +223,11 @@ CONF="$ETC/lane.toml"
 GEN_DIR="$RHOME/.config/lane"
 mkdir -p "$GEN_DIR" "$RHOME/Desktop" "$RHOME/Pictures"
 "$PREFIX/bin/lane-gen" "$CONF" all "$GEN_DIR" || { fail "lane-gen"; exit 1; }
-ok "$GEN_DIR/{tint2rc,rofi.rasi,dunstrc,xfe}"
-chown -R "${SUDO_USER:-root}:" "$GEN_DIR" 2>/dev/null || true
+if [ -f "$GEN_DIR/xfe" ]; then
+    "$PREFIX/bin/lane-xfe-config" "$GEN_DIR/xfe" "$RHOME/.config/xfe/xferc"
+fi
+ok "$GEN_DIR/{tint2rc,rofi.rasi,dunstrc,xfe} -> $RHOME/.config/xfe/xferc"
+chown -R "${SUDO_USER:-root}:" "$GEN_DIR" "$RHOME/.config/xfe" 2>/dev/null || true
 
 # ------------------------------------------------------------------
 msg "6) sesión en el login manager"
