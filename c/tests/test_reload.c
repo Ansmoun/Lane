@@ -3,6 +3,7 @@
 
 #include <signal.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 
@@ -67,6 +68,13 @@ int main(void)
     CHECK(lane_supervisor_alive(sv, "wm") == 1);
     CHECK(lane_supervisor_alive(sv, "extra") == 1);
     lane_conf_free(&cf);
+
+    setenv("LANE_WM", "sleep 996", 1);
+    CHECK(lane_conf_load_text(&cf, CONF_BASE) == 0);
+    (void)laned_apply_conf(sv, &cf);
+    CHECK(strcmp(lane_conf_module_cmd(&cf, 1), "sleep 996") == 0);
+    lane_conf_free(&cf);
+    unsetenv("LANE_WM");
 
     lane_supervisor_stop_all(sv);
     for (int i = 0; i < 50; i++) {

@@ -256,6 +256,13 @@ declarados en `autostart.lua`. Log por daemon a `/tmp/lane-<name>.log`.
 Aplica `xrandr`, ejecuta el autostart, lee `~/.config/lane/wm` (o
 `/tmp/lane-wm-choice` si viene de un greeter) y hace `exec` al WM.
 
+En el port C, `c/tools/lane-session-c` lee y elimina
+`/tmp/lane-wm-choice`, persiste la elección en `~/.config/lane/wm` y
+exporta `LANE_WM`. `laned` aplica ese override al módulo `wm` tanto al
+arrancar como al recargar `lane.toml`, sin reescribir la configuración.
+`LANE_SESSION_DRY_RUN=1` permite comprobar la elección sin iniciar la
+sesión.
+
 **Notificaciones** (`modules/lane-notify`):
 Daemon `notifyd.lua` con la spec XDG Notifications sobre dbus
 (decoder/encoder propios). Burbujas flotantes con animación y tokens

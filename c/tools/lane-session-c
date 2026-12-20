@@ -16,6 +16,39 @@ CONF="/etc/lane/lane.toml"
 [ -f "$CONF" ] || CONF="$HOME/.config/lane/lane.toml"
 GEN_DIR="$HOME/.config/lane"
 mkdir -p "$GEN_DIR"
+WM_CONF="$GEN_DIR/wm"
+TMP_WM="/tmp/lane-wm-choice"
+
+if [ -f "$TMP_WM" ]; then
+    CHOICE=$(head -1 "$TMP_WM" | tr -d '[:space:]')
+    rm -f "$TMP_WM"
+    case "$CHOICE" in
+        LANE|LANE-C|lane-c)
+            if [ -f "$WM_CONF" ]; then
+                PERSISTED=$(head -1 "$WM_CONF" | tr -d '[:space:]')
+                case "$PERSISTED" in
+                    ""|LANE|LANE-C|lane-c) ;;
+                    *) export LANE_WM="$PERSISTED" ;;
+                esac
+            fi
+            ;;
+        "")
+            ;;
+        *)
+            if [ "$CHOICE" = "ninguno" ] || command -v "$CHOICE" >/dev/null 2>&1; then
+                printf '%s\n' "$CHOICE" > "$WM_CONF"
+                export LANE_WM="$CHOICE"
+            else
+                echo "lane-session-c: WM '$CHOICE' no esta en PATH; uso lane.toml" >&2
+            fi
+            ;;
+    esac
+fi
+
+if [ "${LANE_SESSION_DRY_RUN:-0}" = "1" ]; then
+    echo "DRY-RUN: LANE_WM=${LANE_WM:-<lane.toml>}"
+    exit 0
+fi
 
 /opt/lane/bin/lane-gen "$CONF" all "$GEN_DIR" >/tmp/lane-gen.log 2>&1 &
 
