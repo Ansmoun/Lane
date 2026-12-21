@@ -17,6 +17,18 @@ static const char *CONF =
     "fg = \"#eeeeee\"\n"
     "accent = \"#ff9900\"\n"
     "font = \"Noto Sans 11\"\n"
+    "font_small = \"Noto Sans 9\"\n"
+    "font_mono = \"Noto Sans Mono 11\"\n"
+    "bg_card = \"#0a0c10\"\n"
+    "bg_focus = \"#151922\"\n"
+    "bg_sidebar = \"#050608\"\n"
+    "fg_on_color = \"#0a0c10\"\n"
+    "urgent = \"#cc241d\"\n"
+    "muted = \"#928374\"\n"
+    "separator = \"#504945\"\n"
+    "\n"
+    "[telemetry]\n"
+    "battery = \"#83a598\"\n"
     "\n"
     "[bar]\n"
     "height = 30\n"
@@ -113,24 +125,65 @@ static void test_generators(void)
 
     CHECK(lane_gen_tint2(&cf, &out) == 0);
     contains(lane_sb_cstr(&out), "panel_size = 100% 30", "tint2");
-    contains(lane_sb_cstr(&out), "background_color = #0a0c10 100", "tint2");
+    contains(lane_sb_cstr(&out), "background_color = #0a0c10 97", "tint2");
+    contains(lane_sb_cstr(&out), "border_color = #504945 100", "tint2");
+    contains(lane_sb_cstr(&out), "battery_font_color = #83a598 100", "tint2");
     contains(lane_sb_cstr(&out), "Noto Sans 11", "tint2");
     lane_sb_reset(&out);
 
     CHECK(lane_gen_rofi(&cf, &out) == 0);
-    contains(lane_sb_cstr(&out), "background:     #0a0c10;", "rofi");
-    contains(lane_sb_cstr(&out), "accent:         #ff9900;", "rofi");
+    contains(lane_sb_cstr(&out), "background-color: #0a0c10;", "rofi");
+    contains(lane_sb_cstr(&out), "text-color: #ff9900;", "rofi");
+    contains(lane_sb_cstr(&out), "width: 520px;", "rofi");
+    contains(lane_sb_cstr(&out), "placeholder-color: #928374;", "rofi");
     lane_sb_reset(&out);
 
     CHECK(lane_gen_dunst(&cf, &out) == 0);
     contains(lane_sb_cstr(&out), "frame_color = \"#ff9900\"", "dunst");
     contains(lane_sb_cstr(&out), "timeout = 5000", "dunst");
+    contains(lane_sb_cstr(&out), "corner_radius = 10", "dunst");
+    contains(lane_sb_cstr(&out), "notification_limit = 4", "dunst");
     lane_sb_reset(&out);
 
     CHECK(lane_gen_xfe(&cf, &out) == 0);
-    contains(lane_sb_cstr(&out), "selbackground = #ff9900", "xfe");
+    contains(lane_sb_cstr(&out), "[SETTINGS]", "xfe");
+    contains(lane_sb_cstr(&out), "selbackcolor = #ff9900", "xfe");
+    contains(lane_sb_cstr(&out), "font = Noto Sans,110,normal,regular", "xfe");
+    contains(lane_sb_cstr(&out), "textfont = Noto Sans Mono,110,normal,regular", "xfe");
     lane_sb_free(&out);
 
+    lane_conf_free(&cf);
+}
+
+static void test_visual_defaults(void)
+{
+    lane_conf cf;
+    CHECK(lane_conf_load_text(&cf, "[palette]\n") == 0);
+    lane_strbuf out;
+    CHECK(lane_sb_init(&out) == 0);
+
+    CHECK(lane_gen_tint2(&cf, &out) == 0);
+    contains(lane_sb_cstr(&out), "panel_size = 700 44", "tint2 defaults");
+    contains(lane_sb_cstr(&out), "rounded = 22", "tint2 defaults");
+    contains(lane_sb_cstr(&out), "panel_position = bottom center horizontal", "tint2 defaults");
+    lane_sb_reset(&out);
+
+    CHECK(lane_gen_rofi(&cf, &out) == 0);
+    contains(lane_sb_cstr(&out), "width: 640px;", "rofi defaults");
+    contains(lane_sb_cstr(&out), "height: 460px;", "rofi defaults");
+    contains(lane_sb_cstr(&out), "lines: 8;", "rofi defaults");
+    lane_sb_reset(&out);
+
+    CHECK(lane_gen_dunst(&cf, &out) == 0);
+    contains(lane_sb_cstr(&out), "width = 340", "dunst defaults");
+    contains(lane_sb_cstr(&out), "corner_radius = 10", "dunst defaults");
+    contains(lane_sb_cstr(&out), "notification_limit = 4", "dunst defaults");
+    lane_sb_reset(&out);
+
+    CHECK(lane_gen_xfe(&cf, &out) == 0);
+    contains(lane_sb_cstr(&out), "font = DejaVu Sans,110,normal,regular", "xfe defaults");
+
+    lane_sb_free(&out);
     lane_conf_free(&cf);
 }
 
@@ -140,6 +193,7 @@ int main(void)
     test_arr();
     test_conf_roundtrip();
     test_generators();
+    test_visual_defaults();
 
     if (n_fail) {
         fprintf(stderr, "test_conf: %d FALLAS\n", n_fail);

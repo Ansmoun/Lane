@@ -15,7 +15,7 @@
 
 ## launcher (sustituye al super+d del viejo lane-bar)
 super + d
-    rofi -show drun
+    rofi -theme "$HOME/.config/lane/rofi.rasi" -show drun
 
 ## terminal (laneter sustituye a los terminales externos)
 super + Return

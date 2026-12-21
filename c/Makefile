@@ -90,6 +90,7 @@ build/lane-gen: tools/lane_gen_main.c lib/toml.c lib/conf.c lib/gen.c $(TK_SRC)
 
 test: all
 	./build/test_conf
+	./tests/test_xfe_config.sh
 	./build/test_sampler
 	./build/test_dbus
 	./build/test_powerd

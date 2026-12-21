@@ -50,7 +50,12 @@ if [ "${LANE_SESSION_DRY_RUN:-0}" = "1" ]; then
     exit 0
 fi
 
-/opt/lane/bin/lane-gen "$CONF" all "$GEN_DIR" >/tmp/lane-gen.log 2>&1 &
+if ! /opt/lane/bin/lane-gen "$CONF" all "$GEN_DIR" >/tmp/lane-gen.log 2>&1; then
+    echo "lane-session-c: no se pudieron generar las configs; revisa /tmp/lane-gen.log" >&2
+fi
+if [ -f "$GEN_DIR/xfe" ]; then
+    /opt/lane/bin/lane-xfe-config "$GEN_DIR/xfe" "$HOME/.config/xfe/xferc"
+fi
 
 AUTOSTART="$HOME/.config/lane/autostart.sh"
 [ -f "$AUTOSTART" ] || AUTOSTART="/etc/lane/autostart.sh"

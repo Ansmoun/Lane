@@ -2,23 +2,56 @@
 # lane-gen la propaga a tint2, rofi, dunst y XFE; lane-control la edita.
 
 [palette]
-bg = "#0a0c10"
-fg = "#e6e6e6"
-accent = "#6b9ede"
+bg = "#1d2021"
+fg = "#ebdbb2"
+accent = "#d79921"
+urgent = "#cc241d"
+bg_card = "#282828"
+bg_focus = "#3c3836"
+bg_sidebar = "#141516"
+fg_on_color = "#1d2021"
+muted = "#928374"
+separator = "#504945"
 font = "Noto Sans 11"
+font_small = "Noto Sans 9"
+font_large = "Noto Sans 14"
 font_mono = "Noto Sans Mono 11"
+
+[telemetry]
+internet = "#b16286"
+ram = "#458588"
+gpu = "#689d6a"
+cpu = "#98971a"
+temp = "#d79921"
+bright = "#d65d0e"
+volume = "#af3a03"
+battery = "#83a598"
+disk = "#b8bb26"
 
 [bar]
 position = "bottom"
-height = 28
+height = 44
+width_px = 700
+margin = 12
+gap = 16
 
 [launcher]
-width = 600
-height = 500
+width = 640
+height = 460
+rows = 8
 columns = 1
+radius = 6
+input_radius = 22
 
 [notify]
 timeout = 5000
+width = 340
+margin = 12
+gap = 8
+radius = 10
+padding = 12
+icon_size = 24
+max_visible = 4
 
 # El WM es un módulo más: lane-control lo cambia en caliente (SIGHUP a
 # laned reinicia solo este módulo). "ninguno" = sin WM (bar/launcher igual).

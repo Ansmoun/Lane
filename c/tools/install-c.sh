@@ -114,6 +114,7 @@ for mod in lane-edit lane-imageview lane-video lane-media lane-music \
         "/opt/$mod/bin/$mod"
     ok "$mod"
 done
+sudo install -m 755 "$SELF_DIR/xfe-config.sh" "$PREFIX/bin/lane-xfe-config"
 sudo install -m 755 "$SELF_DIR/lane-session-c" "$PREFIX/bin/lane-session-c"
 
 # daemons de la brecha DE (DE-PARIDAD B2-B10)
@@ -137,9 +138,13 @@ if [ ! -f "$ETC/lane.toml" ] && [ ! -f "$HOME/.config/lane/lane.toml" ]; then
     ok "lane.toml ejemplo instalado en $ETC/lane.toml"
 fi
 mkdir -p "$GEN_DIR"
-"$PREFIX/bin/lane-gen" "$CONF" "$GEN_DIR" || {
+"$PREFIX/bin/lane-gen" "$CONF" all "$GEN_DIR" || {
     fail "lane-gen"; exit 1; }
-ok "tint2rc, rofi.rasi, dunstrc, xfe en $GEN_DIR"
+if [ -f "$GEN_DIR/xfe" ]; then
+    sudo "$PREFIX/bin/lane-xfe-config" "$GEN_DIR/xfe" "$HOME/.config/xfe/xferc"
+    sudo chown -R "$(id -un):$(id -gn)" "$HOME/.config/xfe"
+fi
+ok "tint2rc, rofi.rasi, dunstrc y XFE en $GEN_DIR y ~/.config/xfe/xferc"
 
 msg "6) sesiones del login manager"
 sudo sed "s|@LANE_SESSION_C@|$PREFIX/bin/lane-session-c|g" \
