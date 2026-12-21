@@ -50,7 +50,7 @@ build/lane-powerd: tools/lane_powerd_main.c lib/powerd.c lib/dbus.c include/lane
 
 build/test_polkit: tests/test_polkit.c lib/polkit_agent.c lib/dbus.c include/lane/polkit_agent.h include/lane/dbus.h $(TK_FULL_SRC)
 	@mkdir -p build
-	$(CC) $(CFLAGS) $(SAN) $(TK_CFLAGS) $(PANGO_CFLAGS) $(INC) $< lib/polkit_agent.c lib/dbus.c $(TK_FULL_SRC) $(TK_LIBS) -o $@
+	$(CC) $(CFLAGS) $(SAN) $(TK_CFLAGS) $(PANGO_CFLAGS) $(INC) $< lib/polkit_agent.c $(TK_FULL_SRC) $(TK_LIBS) -o $@
 
 build/lane-polkit-agent: tools/lane_polkit_agent_main.c lib/polkit_agent.c lib/dbus.c include/lane/polkit_agent.h $(TK_FULL_SRC)
 	@mkdir -p build

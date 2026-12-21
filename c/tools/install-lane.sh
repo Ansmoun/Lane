@@ -14,10 +14,13 @@
 #   6) sesión en el login manager: LANE-C.desktop.
 #
 # Uso:
-#   sudo c/tools/install-lane.sh [-y]
+#   sudo c/tools/install-lane.sh [-y] [--resume|--fresh]
 #
-#     -y   sin confirmaciones (instala lo que falte sin preguntar)
+#     -y       sin confirmaciones (instala lo que falte sin preguntar)
+#     --resume reanuda una instalación interrumpida; sin estado, omite la purga
+#     --fresh  descarta el estado y vuelve a empezar desde la purga
 #
+# Si una ejecución se interrumpe, el siguiente inicio retoma la etapa fallida.
 # Rollback: este instalador BORRA la sesión Lua (LANE.desktop y
 # LANE-LUA.desktop). Si querés conservar el rollback, copiá
 # /usr/share/xsessions/LANE.desktop a un backup antes de correrlo.
@@ -27,7 +30,17 @@ set -eu
 SELF_DIR="$(cd "$(dirname "$0")" && pwd)"
 LANE_ROOT="$(cd "$SELF_DIR/../.." && pwd)"
 ASSUME_YES=0
-[ "${1:-}" = "-y" ] && ASSUME_YES=1
+RESUME=0
+FRESH=0
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        -y) ASSUME_YES=1 ;;
+        --resume) RESUME=1 ;;
+        --fresh) FRESH=1 ;;
+        *) printf 'opción desconocida: %s\n' "$1" >&2; exit 2 ;;
+    esac
+    shift
+done
 
 PREFIX=/opt/lane
 ETC=/etc/lane
@@ -61,7 +74,64 @@ fi
 
 RHOME="$(real_home)"
 
+LANETK_C_DIR=${LANETK_C_DIR:-}
+if [ -z "$LANETK_C_DIR" ]; then
+    for candidate in "$LANE_ROOT/../LaneTK/src-c" "$LANE_ROOT/../lanetk/src-c" \
+                     "$LANE_ROOT/LaneTK/src-c" "$LANE_ROOT/lanetk/src-c"; do
+        if [ -d "$candidate" ]; then
+            LANETK_C_DIR=$candidate
+            break
+        fi
+    done
+fi
+if [ -z "$LANETK_C_DIR" ] || [ ! -d "$LANETK_C_DIR" ]; then
+    msg "LANETK_C_DIR no apunta a un src-c de LaneTK"
+    msg "defínelo con: export LANETK_C_DIR=/ruta/absoluta/LaneTK/src-c"
+    exit 1
+fi
+export LANETK_C_DIR
+
+STATE_DIR=/var/lib/lane-install
+STATE_FILE=$STATE_DIR/state
+mkdir -p "$STATE_DIR"
+chmod 700 "$STATE_DIR"
+
+STAGE=purge
+if [ "$FRESH" = 1 ]; then
+    RESUME=0
+    rm -f "$STATE_FILE"
+elif [ -f "$STATE_FILE" ]; then
+    SAVED_ROOT=$(sed -n 's/^root=//p' "$STATE_FILE" | head -n 1)
+    SAVED_STAGE=$(sed -n 's/^stage=//p' "$STATE_FILE" | head -n 1)
+    if [ "$SAVED_ROOT" = "$LANE_ROOT" ]; then
+        STAGE=$SAVED_STAGE
+    else
+        warn "hay un estado de otra instalación; empezaré de nuevo"
+        rm -f "$STATE_FILE"
+    fi
+fi
+case "$STAGE" in
+    purge|packages|build|install|config|session) ;;
+    *) STAGE=purge ;;
+esac
+if [ "$RESUME" = 1 ] && [ ! -f "$STATE_FILE" ]; then
+    STAGE=packages
+fi
+
+set_stage() {
+    printf 'root=%s\nstage=%s\n' "$LANE_ROOT" "$1" > "$STATE_FILE"
+}
+stage_done() {
+    STAGE=$1
+    set_stage "$STAGE"
+}
+set_stage "$STAGE"
+if [ "$STAGE" != purge ]; then
+    msg "reanudando desde la etapa: $STAGE"
+fi
+
 # ------------------------------------------------------------------
+if [ "$STAGE" = purge ]; then
 msg "1) purga del viejo Lane (Lua)"
 
 # procesos de la vieja sesión (se reemplazan por los C; matarlos
@@ -88,15 +158,19 @@ done
 # logs / pids de la vieja sesión.
 rm -f /tmp/laned.pid /tmp/lane-*.log /tmp/lanetk-*.log 2>/dev/null || true
 ok "purga completa (sin tocar los repos fuente)"
+    stage_done packages
+fi
 
 # ------------------------------------------------------------------
+if [ "$STAGE" = packages ]; then
 msg "2) paquetes Void (se instalan solo los que falten)"
 
 BUILD_PKGS="base-devel pango-devel cairo-devel libxcb-devel \
-xcb-util-wm-devel libxkbcommon-devel libvterm-devel"
+xcb-util-wm-devel libxkbcommon-devel libvterm-devel libresvg-devel \
+libsanitizer-devel"
 ADOPT_PKGS="tint2 rofi dunst xfe maim slop sxhkd feh picom ffmpeg"
 SESSION_PKGS="elogind dbus xrandr setxkbmap xset xclip xdg-utils \
-brightnessctl alsa-utils noto-fonts-ttf dejavu-fonts-ttf void-artworks"
+brightnessctl alsa-utils noto-fonts-ttf dejavu-fonts-ttf void-artwork"
 WM_PKGS="icewm bspwm openbox"
 
 if ! command -v xbps-install >/dev/null 2>&1; then
@@ -145,8 +219,11 @@ if [ -z "${DISPLAY:-}" ] && ! command -v Xorg >/dev/null 2>&1; then
     confirm "No hay Xorg instalado. ¿Instalar xorg-minimal + xinit?"
     xbps-install -Sy xorg-minimal xinit || warn "instalá X a mano"
 fi
+    stage_done build
+fi
 
 # ------------------------------------------------------------------
+if [ "$STAGE" = build ]; then
 msg "3) build (c/ + módulos src-c)"
 
 BUILD_DIRS="c modules/laneter/src-c modules/lane-edit/src-c \
@@ -155,15 +232,18 @@ modules/lane-media/src-c modules/lane-music/src-c \
 modules/lane-control/src-c"
 
 for d in $BUILD_DIRS; do
-    if ( cd "$LANE_ROOT/$d" && make -s >/dev/null 2>&1 ); then
-        ok "build $d (cache)"
-    else
-        ( cd "$LANE_ROOT/$d" && make ) || { fail "build $d"; exit 1; }
-        ok "build $d"
-    fi
+    make -C "$LANE_ROOT/$d" all \
+        LANETK_C_DIR="$LANETK_C_DIR" \
+        CORE_DIR="$LANE_ROOT/c" \
+        VIDEO_C_DIR="$LANE_ROOT/modules/lane-video/src-c" \
+        || { fail "build $d"; exit 1; }
+    ok "build $d"
 done
+    stage_done install
+fi
 
 # ------------------------------------------------------------------
+if [ "$STAGE" = install ]; then
 msg "4) instalación de binarios"
 
 mkdir -p "$PREFIX/bin" "$ETC"
@@ -187,8 +267,11 @@ for mod in lane-edit lane-imageview lane-video lane-media lane-music \
         "/opt/$mod/bin/$mod"
     ok "/opt/$mod/bin/$mod"
 done
+    stage_done config
+fi
 
 # ------------------------------------------------------------------
+if [ "$STAGE" = config ]; then
 msg "5) configuración"
 
 # lane.toml — configuración única (no se pisa si ya existe).
@@ -224,14 +307,20 @@ mkdir -p "$GEN_DIR" "$RHOME/Desktop" "$RHOME/Pictures"
 "$PREFIX/bin/lane-gen" "$CONF" all "$GEN_DIR" || { fail "lane-gen"; exit 1; }
 ok "$GEN_DIR/{tint2rc,rofi.rasi,dunstrc,xfe}"
 chown -R "${SUDO_USER:-root}:" "$GEN_DIR" 2>/dev/null || true
+    stage_done session
+fi
 
 # ------------------------------------------------------------------
+if [ "$STAGE" = session ]; then
 msg "6) sesión en el login manager"
 
+install -d -m 755 "$SESSIONS"
 sed "s|@LANE_SESSION_C@|$PREFIX/bin/lane-session-c|" \
-    "$SELF_DIR/LANE-C.desktop" > "$SESSIONS/LANE-C.desktop"
+    "$SELF_DIR/LANE-C.desktop.in" > "$SESSIONS/LANE-C.desktop"
 chmod 0644 "$SESSIONS/LANE-C.desktop"
 ok "$SESSIONS/LANE-C.desktop"
+rm -f "$STATE_FILE"
+fi
 
 # ------------------------------------------------------------------
 msg "LANE-C instalado."

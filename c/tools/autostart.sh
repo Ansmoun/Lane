@@ -26,7 +26,7 @@ lane_start() {
 
 # wallpaper — one-shot al boot (feh sustituye apps/wallpaper.lua).
 lane_start wallpaper 0 \
-    feh --bg-fill "${LANE_WALLPAPER:-/usr/share/void-artworks/void-background.png}"
+    feh --bg-fill "${LANE_WALLPAPER:-/usr/share/void-artwork/splash.png}"
 
 # compositor (picom).
 lane_start compositor 100 picom -b

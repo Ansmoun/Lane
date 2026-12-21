@@ -15,6 +15,26 @@ static volatile sig_atomic_t g_stop = 0;
 static volatile sig_atomic_t g_sigchld = 0;
 static volatile sig_atomic_t g_reload = 0;
 
+static void apply_wm_override(lane_conf *cf)
+{
+    const char *wm = getenv("LANE_WM");
+    if (!wm || !*wm) return;
+    const char *cmd = !strcmp(wm, "ninguno") ? "" : wm;
+    int found = -1;
+    for (int i = 0; i < lane_conf_module_count(cf); i++) {
+        const char *name = lane_conf_module_name(cf, i);
+        if (name && !strcmp(name, "wm")) {
+            found = i;
+            break;
+        }
+    }
+    if (found >= 0) {
+        (void)lane_conf_set_module_cmd(cf, found, cmd);
+    } else if (*cmd) {
+        (void)lane_conf_add_module(cf, "wm", cmd, 1);
+    }
+}
+
 static void on_term(int sig)
 {
     (void)sig;
@@ -36,6 +56,7 @@ static void on_hup(int sig)
 int laned_apply_conf(lane_supervisor *sv, lane_conf *cf)
 {
     if (!sv || !cf) return -1;
+    apply_wm_override(cf);
     int changes = 0;
 
     for (int i = 0; i < lane_conf_module_count(cf); i++) {
@@ -85,6 +106,7 @@ int laned_run(const char *conf_path, int volatile *stop)
         LANE_LOGE("laned", "no pude leer config %s", conf_path);
         return 1;
     }
+    apply_wm_override(&cf);
 
     signal(SIGTERM, on_term);
     signal(SIGINT, on_term);
